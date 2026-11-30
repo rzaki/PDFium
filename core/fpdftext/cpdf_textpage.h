@@ -253,6 +253,12 @@ class CPDF_TextPage {
   WideString GetTextByPredicate(
       const std::function<bool(const CharInfo&)>& predicate) const;
 
+  // Removes the stray space between an alef-family letter and a shadda,
+  // editing `char_list_` and `text_buf_` together. Run before
+  // `BuildCharIndices()`.
+  void PurgeAlefSpaceShaddaCollisions();
+  void BuildCharIndices();
+
   UnownedPtr<const CPDF_Page> const page_;
   DataVector<TextPageCharSegment> char_indices_;
   std::deque<CharInfo> char_list_;

@@ -477,42 +477,21 @@ CPDF_TextPage::~CPDF_TextPage() = default;
 void CPDF_TextPage::Init() {
   text_buf_.SetAllocStep(10240);
   ProcessObject();
+  // The purge edits `char_list_` and `text_buf_`, so `char_indices_` must be
+  // built after it.
+  PurgeAlefSpaceShaddaCollisions();
+  BuildCharIndices();
+}
 
+void CPDF_TextPage::BuildCharIndices() {
+  char_indices_.clear();
   const int nCount = CountChars();
   if (nCount) {
     char_indices_.push_back({0, 0});
   }
-  std::vector<size_t> spaces_to_remove;
   bool skipped = false;
   for (int i = 0; i < nCount; ++i) {
-    CharInfo& charinfo = char_list_[i];
-
-    // DEBUG LOG FOR ARABIC SPACE BUG
-    if (charinfo.unicode() == 0x20) {
-      if (i > 0) {
-        const CharInfo& prev_char = char_list_[i - 1];
-        // A space that ends the page has no following glyph to check.
-        const bool has_next = i + 1 < nCount;
-        if (has_next && char_list_[i + 1].unicode() == 0x0651) {
-          fprintf(stdout, "--- Shadda Found at index %d --- 0x%x\n", i,
-                  prev_char.unicode());
-          // if (prev_char.unicode()==0x0267 || prev_char.unicode()==0x0264 ||
-          // prev_char.unicode()==0x0265  ){
-          if (prev_char.unicode() == 0x0627 || prev_char.unicode() == 0x0624 ||
-              prev_char.unicode() == 0x0625) {
-            fprintf(stdout, "space should be removed at %d      0x%x\n", i,
-                    prev_char.unicode());
-            spaces_to_remove.push_back(i);
-            // charinfo.set_char_type(CharType::kGenerated);
-          }
-
-          //     }
-        }
-
-        // 2. Your updated log line:
-      }
-    }
-
+    const CharInfo& charinfo = char_list_[i];
     if (charinfo.char_type() == CharType::kGenerated ||
         IsNormalCharacter(charinfo)) {
       char_indices_.back().count++;
@@ -526,49 +505,94 @@ void CPDF_TextPage::Init() {
       }
     }
   }
- if (!spaces_to_remove.empty()) {
-    fprintf(
-        stdout,
-        "[ENGINE FIX] Executing deferred purge of %zu collision spaces...\n",
-        spaces_to_remove.size());
+}
 
-    // We use a reverse iterator (rbegin to rend) to process largest indices
-    // first
-    for (auto it = spaces_to_remove.rbegin(); it != spaces_to_remove.rend();
-         ++it) {
-      size_t target_idx = *it;
+// Removes the stray space that some Arabic PDFs paint between an alef-family
+// letter and a following shadda, and moves the shadda after the letter that
+// follows it: `alef SPACE shadda letter` -> `alef letter shadda`.
+//
+// `char_list_` also holds characters that never reach `text_buf_` (see
+// `AddCharInfoByLRDirection()`), so each match is mapped to its position in
+// `text_buf_` by counting the entries `BuildCharIndices()` counts.
+void CPDF_TextPage::PurgeAlefSpaceShaddaCollisions() {
+  constexpr wchar_t kSpace = 0x20;
+  constexpr wchar_t kShadda = 0x0651;
 
-      // Safely erase from char_list_ without corrupting preceding index points
-      // Within your backwards-looping deferred deletion pass:
-      size_t space_idx = target_idx;
+  const size_t size = char_list_.size();
+  if (size < 4) {
+    return;
+  }
 
-      // Ensure we are safely within the bounds of the text_buf_ length
-      // space_idx + 1 is the Shadda, space_idx + 2 is the Noon
-      if (space_idx > 0 && (space_idx + 2) < text_buf_.GetLength()) {
-        // 1. Get the modifiable memory span of the wide text buffer
-        pdfium::span<wchar_t> text_span = text_buf_.GetWideSpan();
-
-        // 2. Perform the memory swap directly inside the text buffer.
-        // This moves the Noon (space_idx + 2) before the Shadda (space_idx +
-        // 1).
-        std::swap(text_span[space_idx + 1], text_span[space_idx + 2]);
-
-        // 3. Delete the ghost space character.
-        // Since the swap moved the space to space_idx, deleting 1 character at
-        // space_idx cleanly shifts the perfectly aligned 'Noon + Shadda'
-        // sequence left.
-        text_buf_.Delete(space_idx, 1);
-
-        // 4. Update char_list_ identically to keep them perfectly mirrored
-        std::swap(char_list_[space_idx + 1], char_list_[space_idx + 2]);
-        char_list_.erase(char_list_.begin() + space_idx);
-
-        fprintf(stdout,
-                "[FIX APPLIED] Synchronized swap & delete completed for space "
-                "index %zu.\n",
-                space_idx);
-      }
+  // text_pos[i] is the position in `text_buf_` of `char_list_[i]` when that
+  // entry is in the buffer, or of the next entry that is.
+  std::vector<size_t> text_pos(size + 1);
+  std::vector<bool> in_text(size);
+  size_t in_text_count = 0;
+  for (size_t i = 0; i < size; ++i) {
+    const CharInfo& info = char_list_[i];
+    in_text[i] = info.char_type() == CharType::kGenerated ||
+                 IsNormalCharacter(info);
+    text_pos[i] = in_text_count;
+    if (in_text[i]) {
+      ++in_text_count;
     }
+  }
+  text_pos[size] = in_text_count;
+
+  if (in_text_count != text_buf_.GetLength()) {
+    // The two containers disagree; editing either would corrupt both.
+#if PDFIUM_ARABIC_DIACRITIC_TRACE
+    fprintf(stdout,
+            "[ALEF_SPACE_SHADDA] skipped: char_list_ maps to %zu text chars, "
+            "text_buf_ has %zu\n",
+            in_text_count, text_buf_.GetLength());
+    fflush(stdout);
+#endif  // PDFIUM_ARABIC_DIACRITIC_TRACE
+    return;
+  }
+
+  // Candidates are `alef SPACE shadda letter` with every glyph in `text_buf_`.
+  // The letter must not itself be a space, so two matches never overlap.
+  // The space is purged whether it was painted or generated
+  // (`CharType::kGenerated`): either way it separates a letter from its own
+  // shadda.
+  std::vector<size_t> spaces_to_remove;
+  for (size_t i = 1; i + 2 < size; ++i) {
+    if (char_list_[i].unicode() != kSpace ||
+        char_list_[i + 1].unicode() != kShadda) {
+      continue;
+    }
+    const wchar_t prev = char_list_[i - 1].unicode();
+    if (prev != 0x0627 && prev != 0x0624 && prev != 0x0625) {
+      continue;
+    }
+    if (!in_text[i] || !in_text[i + 1] || !in_text[i + 2] ||
+        char_list_[i + 2].unicode() == kSpace) {
+      continue;
+    }
+    spaces_to_remove.push_back(i);
+#if PDFIUM_ARABIC_DIACRITIC_TRACE
+    fprintf(stdout, "[ALEF_SPACE_SHADDA] space at %zu after 0x%x\n", i, prev);
+    fflush(stdout);
+#endif  // PDFIUM_ARABIC_DIACRITIC_TRACE
+  }
+
+  // Apply from the highest index down so the positions computed above stay
+  // valid for the matches still to be processed.
+  for (auto it = spaces_to_remove.rbegin(); it != spaces_to_remove.rend();
+       ++it) {
+    const size_t i = *it;
+    const size_t pos = text_pos[i];
+    // Guaranteed by the candidate scan: `i + 2 < size` and entries i..i+2 are
+    // all in `text_buf_`, which holds exactly `in_text_count` characters.
+    DCHECK_LT(i + 2, char_list_.size());
+    DCHECK_LT(pos + 2, text_buf_.GetLength());
+    pdfium::span<wchar_t> text_span = text_buf_.GetWideSpan();
+    std::swap(text_span[pos + 1], text_span[pos + 2]);
+    text_buf_.Delete(pos, 1);
+
+    std::swap(char_list_[i + 1], char_list_[i + 2]);
+    char_list_.erase(char_list_.begin() + i);
   }
 }
 

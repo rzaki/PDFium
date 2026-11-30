@@ -58,6 +58,7 @@ source_set("fpdftext") {
 pdfium_unittest_source_set("unittests") {
   sources = [
     "cpdf_linkextract_unittest.cpp",
+    "cpdf_textpage_alef_shadda_unittest.cpp",
     "cpdf_textpage_bidi_order_unittest.cpp",
     "cpdf_textpage_columns_unittest.cpp",
     "font_decoder/font_decoder_cascade_unittest.cpp",

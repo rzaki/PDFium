@@ -1304,6 +1304,7 @@ if(PDFIUM_BUILD_FPDFTEXT_UNITTESTS)
     samples/fpdftext_unittests_main.cpp
     core/fpdftext/cpdf_textpage_bidi_order_unittest.cpp
     core/fpdftext/cpdf_textpage_columns_unittest.cpp
+    core/fpdftext/cpdf_textpage_alef_shadda_unittest.cpp
     core/fpdftext/cpdf_textpage_arabic_char_unittest.cpp
     core/fpdftext/cpdf_textpage_diacritic_anchor_unittest.cpp
     core/fpdftext/cpdf_textpage_table_frame_unittest.cpp

@@ -292,7 +292,7 @@ Example line 7 output with shadda **off**: `إن محافظ...` (U+0651 omitted)
 To disable diacritic trace before release, set in `cpdf_textpage_diacritic_trace.h`:
 
 ```cpp
-#define PDFIUM_ARABIC_DIACRITIC_TRACE 0
+//#define PDFIUM_ARABIC_DIACRITIC_TRACE 0
 ```
 
 Or pass at compile time (example for one target rebuild):
