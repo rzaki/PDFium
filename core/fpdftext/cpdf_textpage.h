@@ -11,6 +11,7 @@
 
 #include <deque>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -21,6 +22,15 @@
 #include "core/fxcrt/unowned_ptr.h"
 #include "core/fxcrt/widestring.h"
 #include "core/fxcrt/widetext_buffer.h"
+#include "core/fpdfapi/page/cpdf_textobject.h"
+
+namespace pdfium_font_decoder {
+class CPDF_FontDecoderAdapter;
+}
+
+namespace cpdf_textpage_diacritic_anchor {
+struct DiacriticAnchorOptions;
+}
 
 class CPDF_FormObject;
 class CPDF_Page;
@@ -41,6 +51,7 @@ class CPDF_TextPage {
     kNotUnicode,
     kHyphen,
     kPiece,
+    kOcrPending,
   };
 
   class CharInfo {
@@ -64,9 +75,16 @@ class CPDF_TextPage {
     wchar_t unicode() const { return unicode_; }
     void set_unicode(wchar_t unicode) { unicode_ = unicode; }
 
+    // True for a bracket whose glyph the font already draws mirrored, so
+    // `unicode()` is the logical character and RTL emission must not mirror it
+    // again.
+    bool pre_mirrored() const { return pre_mirrored_; }
+    void set_pre_mirrored(bool pre_mirrored) { pre_mirrored_ = pre_mirrored; }
+
     const CFX_PointF& origin() const { return origin_; }
 
     const CFX_FloatRect& char_box() const { return char_box_; }
+    void set_char_box(const CFX_FloatRect& char_box) { char_box_ = char_box; }
     const CFX_FloatRect& loose_char_box() const { return loose_char_box_; }
 
     const CFX_Matrix& matrix() const { return matrix_; }
@@ -76,6 +94,7 @@ class CPDF_TextPage {
 
    private:
     CharType char_type_ = CharType::kNormal;
+    bool pre_mirrored_ = false;
     wchar_t unicode_ = 0;  // Above `char_code_` to potentially pack tighter.
     uint32_t char_code_ = 0;
     CFX_PointF origin_;
@@ -83,6 +102,7 @@ class CPDF_TextPage {
     CFX_FloatRect loose_char_box_;
     CFX_Matrix matrix_;
     UnownedPtr<CPDF_TextObject> text_object_;
+    
   };
 
   CPDF_TextPage(const CPDF_Page* pPage, bool rtl);
@@ -112,8 +132,32 @@ class CPDF_TextPage {
 
   int CountRects(int start, int nCount);
   bool GetRect(int rectIndex, CFX_FloatRect* pRect) const;
+  int GetPrevCountItems() const { return prev_text_obj_->CountItems(); }
+  CPDF_TextObject::Item PrevItemInfo(size_t index) const { return prev_text_obj_->GetItemInfo(index); }
+  CPDF_TextObject::Item ItemInfo(const CPDF_TextObject* pObj, size_t index) const { return pObj->GetItemInfo(index); }
+  CFX_FloatRect GetRect(const CPDF_TextObject* pObj) const { return pObj->GetRect(); }
+  CFX_FloatRect GetPrevRect(const CPDF_TextObject* pObj) const { return prev_text_obj_->GetRect(); }
+  CFX_Matrix GetPrevMatrix() const { return prev_text_obj_->GetTextMatrix() * prev_matrix_; }
+  CFX_Matrix GetPrevReverseMatrix() const { return GetPrevMatrix().GetInverse(); }
+
+  // LEG-004: bounding boxes (page space) of table frames built from thin
+  // vector rules. Empty when the page has no bordered table.
+  const std::vector<CFX_FloatRect>& table_frames() const {
+    return table_frames_;
+  }
+  // True when |prev| and |incoming| (page space) are separated by a table-frame
+  // boundary: their centers fall in different frames, or only one is inside a
+  // frame.
+  bool TableBoundaryBetween(const CFX_FloatRect& prev,
+                            const CFX_FloatRect& incoming) const;
 
  private:
+  struct OrphanMark {
+    CharInfo char_info;
+    float display_origin_y = 0.f;
+  };
+  std::optional<OrphanMark> pending_orphan_mark_;
+
   enum class TextOrientation {
     kUnknown,
     kHorizontal,
@@ -138,9 +182,28 @@ class CPDF_TextPage {
     CFX_Matrix form_matrix_;
   };
 
+  // A text object with the context ProcessTextObject needs (LEG-014).
+  struct PendingTextObject {
+    CPDF_TextObject* text_obj = nullptr;
+    CFX_Matrix form_matrix;
+    const CPDF_PageObjectHolder* holder = nullptr;
+    CPDF_PageObjectHolder::const_iterator pos;
+  };
+
   void Init();
   bool IsHyphen(wchar_t curChar) const;
   void ProcessObject();
+  // Processes the page one column at a time when its text objects form
+  // columns (LEG-014). Returns false, having done nothing, otherwise.
+  bool ProcessObjectsInColumnOrder();
+  void CollectPendingTextObjects(const CPDF_PageObjectHolder* holder,
+                                 const CFX_Matrix& form_matrix,
+                                 std::vector<PendingTextObject>* out) const;
+  void BreakLineAtColumnBoundary();
+  void CollectTableFrames();
+  void CollectRuleCandidates(const CPDF_PageObjectHolder* holder,
+                             const CFX_Matrix& form_matrix,
+                             std::vector<CFX_FloatRect>* candidates) const;
   void ProcessFormObject(CPDF_FormObject* pFormObj,
                          const CFX_Matrix& form_matrix);
   void ProcessTextObject(const TransformedTextObject& obj);
@@ -166,6 +229,14 @@ class CPDF_TextPage {
   bool IsSameTextObject(CPDF_TextObject* pTextObj1,
                         CPDF_TextObject* pTextObj2) const;
   void CloseTempLine();
+  cpdf_textpage_diacritic_anchor::DiacriticAnchorOptions
+  ConsumePendingOrphanMark();
+  void SortTempLineByVisualX(
+      cpdf_textpage_diacritic_anchor::DiacriticAnchorOptions* anchor_options);
+  void CollapseConsecutiveTempSpaces(
+      cpdf_textpage_diacritic_anchor::DiacriticAnchorOptions* anchor_options);
+  void CaptureTrailingOrphanMark();
+  void EmitTempLineByBidiOrder();
   MarkedContentState PreMarkedContent(const CPDF_TextObject* pTextObj);
   void ProcessMarkedContent(const TransformedTextObject& obj);
   void FindPreviousTextObject();
@@ -177,7 +248,8 @@ class CPDF_TextPage {
   void AppendGeneratedCharacter(wchar_t unicode,
                                 const CFX_Matrix& form_matrix,
                                 bool use_temp_buffer);
-  void SwapTempTextBuf(size_t iCharListStartAppend, size_t iBufStartAppend);
+  void FixMirroredTextObjectOrder(size_t iCharListStartAppend,
+                                  size_t iBufStartAppend);
   WideString GetTextByPredicate(
       const std::function<bool(const CharInfo&)>& predicate) const;
 
@@ -191,10 +263,15 @@ class CPDF_TextPage {
   CFX_Matrix prev_matrix_;
   const bool rtl_;
   const CFX_Matrix display_matrix_;
+  bool rtl_context_on_page_ = false;
   std::vector<CFX_FloatRect> sel_rects_;
   std::vector<TransformedTextObject> text_objects_;
+  std::vector<CFX_FloatRect> table_frames_;
+  // Per entry of |table_frames_|: number of merged horizontal rules.
+  std::vector<size_t> table_frame_horizontal_rules_;
   TextOrientation textline_dir_ = TextOrientation::kUnknown;
   CFX_FloatRect curline_rect_;
+  std::unique_ptr<pdfium_font_decoder::CPDF_FontDecoderAdapter> font_decoder_;
 };
 
 #endif  // CORE_FPDFTEXT_CPDF_TEXTPAGE_H_

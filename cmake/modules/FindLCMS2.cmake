@@ -35,7 +35,25 @@ add_library(LCMS::lcms SHARED IMPORTED)
 set_target_properties(LCMS::lcms PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES ${LCMS2_INCLUDE_DIR}
 )
-set_target_properties(LCMS::lcms  PROPERTIES
-  IMPORTED_LOCATION ${LCMS2_LIBRARY}
-)
+if(WIN32)
+  set_target_properties(LCMS::lcms PROPERTIES
+    IMPORTED_IMPLIB "${LCMS2_LIBRARY}"
+  )
+  get_filename_component(LCMS2_LIB_DIR "${LCMS2_LIBRARY}" DIRECTORY)
+  get_filename_component(LCMS2_LIB_NAME "${LCMS2_LIBRARY}" NAME)
+  string(REGEX REPLACE "^lib" "" LCMS2_DLL_BASE "${LCMS2_LIB_NAME}")
+  string(REGEX REPLACE "\\.dll\\.a$" ".dll" LCMS2_DLL_NAME "${LCMS2_DLL_BASE}")
+  foreach(LCMS2_DLL_DIR IN ITEMS "${LCMS2_LIB_DIR}/../bin" "${LCMS2_LIB_DIR}")
+    if(EXISTS "${LCMS2_DLL_DIR}/${LCMS2_DLL_NAME}")
+      set_target_properties(LCMS::lcms PROPERTIES
+        IMPORTED_LOCATION "${LCMS2_DLL_DIR}/${LCMS2_DLL_NAME}"
+      )
+      break()
+    endif()
+  endforeach()
+else()
+  set_target_properties(LCMS::lcms PROPERTIES
+    IMPORTED_LOCATION ${LCMS2_LIBRARY}
+  )
+endif()
 endif()

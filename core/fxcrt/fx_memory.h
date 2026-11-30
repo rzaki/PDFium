@@ -23,8 +23,9 @@ void FXMEM_DefaultFree(void* pointer);
 }  // extern "C"
 
 #include "core/fxcrt/compiler_specific.h"
+#include "build/build_config.h"
 
-#if defined(COMPILER_MSVC)
+#if BUILDFLAG(IS_WIN)
 #include <malloc.h>
 #else
 #include <stdlib.h>
@@ -82,7 +83,7 @@ NOINLINE void FX_OutOfMemoryTerminate(size_t size);
 void* FX_AlignedAlloc(size_t size, size_t alignment);
 
 inline void FX_AlignedFree(void* ptr) {
-#if defined(COMPILER_MSVC)
+#if BUILDFLAG(IS_WIN)
   _aligned_free(ptr);
 #else
   free(ptr);

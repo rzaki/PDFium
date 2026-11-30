@@ -67,3 +67,8 @@
 *.xcodeproj
 *~
 
+# Local build output, logs and tooling state
+/build-ucrt64/
+/build-debug/
+/.cursor/
+/*.txt

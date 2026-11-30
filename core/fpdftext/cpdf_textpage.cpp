@@ -6,11 +6,27 @@
 
 #include "core/fpdftext/cpdf_textpage.h"
 
+#include "core/fpdftext/cpdf_textpage_arabic_char.h"
+#include "core/fpdftext/cpdf_textpage_arabic_extract.h"
+#include "core/fpdftext/cpdf_textpage_bidi_order.h"
+#include "core/fpdftext/cpdf_textpage_columns.h"
+#include "core/fpdftext/cpdf_textpage_diacritic_anchor.h"
+#include "core/fpdftext/cpdf_textpage_diacritic_trace.h"
+#include "core/fpdftext/cpdf_textpage_table_frame.h"
+#include "core/fpdftext/cpdf_textpage_digit_trace.h"
+#include "core/fpdftext/font_decoder/cpdf_font_decoder_adapter.h"
+#include "core/fpdftext/font_decoder/font_decoder_types.h"
+
 #include <math.h>
 #include <stdint.h>
 
+#include <cstdio>
+#include <optional>
+#include <string>
+
 #include <algorithm>
 #include <array>
+#include <numeric>
 #include <utility>
 #include <vector>
 
@@ -20,6 +36,7 @@
 #include "core/fpdfapi/page/cpdf_formobject.h"
 #include "core/fpdfapi/page/cpdf_page.h"
 #include "core/fpdfapi/page/cpdf_pageobject.h"
+#include "core/fpdfapi/page/cpdf_pathobject.h"
 #include "core/fpdfapi/page/cpdf_textobject.h"
 #include "core/fpdfapi/parser/cpdf_dictionary.h"
 #include "core/fpdfapi/parser/cpdf_string.h"
@@ -39,6 +56,43 @@ namespace {
 
 constexpr float kDefaultFontSize = 1.0f;
 constexpr float kSizeEpsilon = 0.01f;
+
+#if PDFIUM_RTL_DIGIT_TRACE
+bool IsWesternDigitForTrace(wchar_t ch) {
+  return ch >= L'0' && ch <= L'9';
+}
+
+void LogOptionalDigit(const char* label, std::optional<wchar_t> digit) {
+  if (digit && IsWesternDigitForTrace(*digit)) {
+    fprintf(stdout, "%s'%c'", label, static_cast<char>(*digit));
+  } else {
+    fprintf(stdout, "%s'-'", label);
+  }
+}
+
+void LogWesternDigitGlyphTrace(
+    uint32_t font_obj_num,
+    uint32_t char_code,
+    wchar_t tounicode,
+    const pdfium_font_decoder::WesternDigitTraceResult& trace,
+    wchar_t chosen,
+    const CFX_FloatRect& char_box) {
+  const char* tier1_name = trace.tier1_glyph_name.IsEmpty()
+                               ? "(none)"
+                               : trace.tier1_glyph_name.c_str();
+  fprintf(
+      stdout, "[FONT_%u] GID: 0x%04X | ToUnicode: '%c' | Tier1_Name: \"%s\" | ",
+      font_obj_num, char_code,
+      IsWesternDigitForTrace(tounicode) ? static_cast<char>(tounicode) : '?',
+      tier1_name);
+  LogOptionalDigit("Tier2b_CMap: ", trace.tier2b_unicode);
+  fprintf(stdout, " | Chosen: '%c' | BBox_Left: %.2f | BBox_Right: %.2f\n",
+          IsWesternDigitForTrace(chosen) ? static_cast<char>(chosen) : '?',
+          char_box.left, char_box.right);
+  fflush(stdout);
+}
+#endif  // PDFIUM_RTL_DIGIT_TRACE
+
 constexpr std::array<pdfium::span<const uint16_t>, 3>
     kUnicodeDataNormalizationMaps = {{kUnicodeDataNormalizationMap2,
                                       kUnicodeDataNormalizationMap3,
@@ -183,6 +237,45 @@ bool IsRightToLeft(const CPDF_TextObject& text_obj) {
   }
   return CFX_BidiString(str).OverallDirection() ==
          CFX_BidiChar::Direction::kRight;
+}
+
+// True when most glyphs have no Unicode mapping, so the direction cannot be
+// read from the text itself.
+bool HasMostlyUnresolvedGlyphs(const CPDF_TextObject& text_obj) {
+  RetainPtr<const CPDF_Font> font = text_obj.GetFont();
+  size_t total = 0;
+  size_t unresolved = 0;
+  for (size_t i = 0; i < text_obj.CountItems(); ++i) {
+    CPDF_TextObject::Item item = text_obj.GetItemInfo(i);
+    if (item.char_code_ == 0xffffffff) {
+      continue;
+    }
+    ++total;
+    if (font->UnicodeFromCharCode(item.char_code_).IsEmpty()) {
+      ++unresolved;
+    }
+  }
+  return total > 0 && unresolved * 2 > total;
+}
+
+bool HasBidiDigitInTextObject(const CPDF_TextObject& text_obj) {
+  RetainPtr<const CPDF_Font> font = text_obj.GetFont();
+  for (size_t i = 0; i < text_obj.CountItems(); ++i) {
+    CPDF_TextObject::Item item = text_obj.GetItemInfo(i);
+    if (item.char_code_ == 0xffffffff) {
+      continue;
+    }
+    WideString unicode = font->UnicodeFromCharCode(item.char_code_);
+    wchar_t wch = !unicode.IsEmpty() ? unicode[0] : 0;
+    if (!wch) {
+      wch = static_cast<wchar_t>(item.char_code_);
+    }
+    FX_BIDICLASS bidi_class = pdfium::unicode::GetBidiClass(wch);
+    if (bidi_class == FX_BIDICLASS::kEN || bidi_class == FX_BIDICLASS::kAN) {
+      return true;
+    }
+  }
+  return false;
 }
 
 int GetCharWidth(uint32_t charCode, CPDF_Font* font) {
@@ -371,7 +464,11 @@ CPDF_TextPage::CharInfo::CharInfo(const CharInfo&) = default;
 CPDF_TextPage::CharInfo::~CharInfo() = default;
 
 CPDF_TextPage::CPDF_TextPage(const CPDF_Page* pPage, bool rtl)
-    : page_(pPage), rtl_(rtl), display_matrix_(page_->GetDisplayMatrix()) {
+    : page_(pPage),
+      rtl_(rtl),
+      display_matrix_(page_->GetDisplayMatrix()),
+      font_decoder_(
+          std::make_unique<pdfium_font_decoder::CPDF_FontDecoderAdapter>()) {
   Init();
 }
 
@@ -385,10 +482,37 @@ void CPDF_TextPage::Init() {
   if (nCount) {
     char_indices_.push_back({0, 0});
   }
-
+  std::vector<size_t> spaces_to_remove;
   bool skipped = false;
   for (int i = 0; i < nCount; ++i) {
-    const CharInfo& charinfo = char_list_[i];
+    CharInfo& charinfo = char_list_[i];
+
+    // DEBUG LOG FOR ARABIC SPACE BUG
+    if (charinfo.unicode() == 0x20) {
+      if (i > 0) {
+        const CharInfo& prev_char = char_list_[i - 1];
+        // A space that ends the page has no following glyph to check.
+        const bool has_next = i + 1 < nCount;
+        if (has_next && char_list_[i + 1].unicode() == 0x0651) {
+          fprintf(stdout, "--- Shadda Found at index %d --- 0x%x\n", i,
+                  prev_char.unicode());
+          // if (prev_char.unicode()==0x0267 || prev_char.unicode()==0x0264 ||
+          // prev_char.unicode()==0x0265  ){
+          if (prev_char.unicode() == 0x0627 || prev_char.unicode() == 0x0624 ||
+              prev_char.unicode() == 0x0625) {
+            fprintf(stdout, "space should be removed at %d      0x%x\n", i,
+                    prev_char.unicode());
+            spaces_to_remove.push_back(i);
+            // charinfo.set_char_type(CharType::kGenerated);
+          }
+
+          //     }
+        }
+
+        // 2. Your updated log line:
+      }
+    }
+
     if (charinfo.char_type() == CharType::kGenerated ||
         IsNormalCharacter(charinfo)) {
       char_indices_.back().count++;
@@ -399,6 +523,50 @@ void CPDF_TextPage::Init() {
         skipped = false;
       } else {
         char_indices_.back().index = i + 1;
+      }
+    }
+  }
+ if (!spaces_to_remove.empty()) {
+    fprintf(
+        stdout,
+        "[ENGINE FIX] Executing deferred purge of %zu collision spaces...\n",
+        spaces_to_remove.size());
+
+    // We use a reverse iterator (rbegin to rend) to process largest indices
+    // first
+    for (auto it = spaces_to_remove.rbegin(); it != spaces_to_remove.rend();
+         ++it) {
+      size_t target_idx = *it;
+
+      // Safely erase from char_list_ without corrupting preceding index points
+      // Within your backwards-looping deferred deletion pass:
+      size_t space_idx = target_idx;
+
+      // Ensure we are safely within the bounds of the text_buf_ length
+      // space_idx + 1 is the Shadda, space_idx + 2 is the Noon
+      if (space_idx > 0 && (space_idx + 2) < text_buf_.GetLength()) {
+        // 1. Get the modifiable memory span of the wide text buffer
+        pdfium::span<wchar_t> text_span = text_buf_.GetWideSpan();
+
+        // 2. Perform the memory swap directly inside the text buffer.
+        // This moves the Noon (space_idx + 2) before the Shadda (space_idx +
+        // 1).
+        std::swap(text_span[space_idx + 1], text_span[space_idx + 2]);
+
+        // 3. Delete the ghost space character.
+        // Since the swap moved the space to space_idx, deleting 1 character at
+        // space_idx cleanly shifts the perfectly aligned 'Noon + Shadda'
+        // sequence left.
+        text_buf_.Delete(space_idx, 1);
+
+        // 4. Update char_list_ identically to keep them perfectly mirrored
+        std::swap(char_list_[space_idx + 1], char_list_[space_idx + 2]);
+        char_list_.erase(char_list_.begin() + space_idx);
+
+        fprintf(stdout,
+                "[FIX APPLIED] Synchronized swap & delete completed for space "
+                "index %zu.\n",
+                space_idx);
       }
     }
   }
@@ -746,7 +914,11 @@ void CPDF_TextPage::ProcessObject() {
     return;
   }
 
+  CollectTableFrames();
   textline_dir_ = FindTextlineFlowOrientation();
+  if (ProcessObjectsInColumnOrder()) {
+    return;
+  }
   for (auto it = page_->begin(); it != page_->end(); ++it) {
     CPDF_PageObject* pObj = it->get();
     if (!pObj->IsActive()) {
@@ -765,6 +937,206 @@ void CPDF_TextPage::ProcessObject() {
 
   text_objects_.clear();
   CloseTempLine();
+}
+
+void CPDF_TextPage::CollectTableFrames() {
+  table_frames_.clear();
+  std::vector<CFX_FloatRect> candidates;
+  CollectRuleCandidates(page_, CFX_Matrix(), &candidates);
+  table_frames_ = cpdf_textpage_table_frame::BuildTableFrames(
+      candidates, &table_frame_horizontal_rules_);
+}
+
+void CPDF_TextPage::CollectPendingTextObjects(
+    const CPDF_PageObjectHolder* holder,
+    const CFX_Matrix& form_matrix,
+    std::vector<PendingTextObject>* out) const {
+  for (auto it = holder->begin(); it != holder->end(); ++it) {
+    CPDF_PageObject* object = it->get();
+    if (!object->IsActive()) {
+      continue;
+    }
+    if (object->IsText()) {
+      PendingTextObject pending;
+      pending.text_obj = object->AsText();
+      pending.form_matrix = form_matrix;
+      pending.holder = holder;
+      pending.pos = it;
+      out->push_back(pending);
+    } else if (object->IsForm()) {
+      CPDF_FormObject* form_object = object->AsForm();
+      CollectPendingTextObjects(form_object->form(),
+                                form_object->form_matrix() * form_matrix, out);
+    }
+  }
+}
+
+// LEG-014: objects of side-by-side columns that share a baseline were grouped
+// into one line, and SortTempLineByVisualX then interleaved their glyphs. The
+// column layout is detected on the whole page first and the objects are fed
+// to the line pipeline one column at a time.
+bool CPDF_TextPage::ProcessObjectsInColumnOrder() {
+  // A table frame with more than one row is a table, not a column layout.
+  constexpr size_t kMaxFrameRulesForColumns = 2;
+
+  std::vector<PendingTextObject> pending;
+  CollectPendingTextObjects(page_, CFX_Matrix(), &pending);
+  if (pending.empty()) {
+    return false;
+  }
+
+  std::vector<CFX_FloatRect> rects;
+  rects.reserve(pending.size());
+  size_t rtl_objects = 0;
+  for (const PendingTextObject& object : pending) {
+    CFX_FloatRect rect =
+        object.form_matrix.TransformRect(object.text_obj->GetRect());
+    const int frame =
+        cpdf_textpage_table_frame::FindFrameAtCenter(table_frames_, rect);
+    if (frame >= 0 && table_frame_horizontal_rules_[frame] >
+                          kMaxFrameRulesForColumns) {
+      rect = table_frames_[frame];
+    }
+    rects.push_back(rect);
+    if (IsRightToLeft(*object.text_obj) ||
+        HasMostlyUnresolvedGlyphs(*object.text_obj)) {
+      ++rtl_objects;
+    }
+  }
+  const bool rtl_page = rtl_objects > 0 && rtl_objects * 5 >= pending.size();
+
+  const std::vector<cpdf_textpage_columns::PlannedItem> plan =
+      cpdf_textpage_columns::PlanReadingOrder(rects, rtl_page);
+  if (plan.empty()) {
+    return false;
+  }
+
+  for (const cpdf_textpage_columns::PlannedItem& item : plan) {
+    if (item.starts_column) {
+      BreakLineAtColumnBoundary();
+    }
+    const PendingTextObject& object = pending[item.index];
+    ProcessTextObject(object.text_obj, object.form_matrix, object.holder,
+                      object.pos);
+  }
+  for (const auto& obj : text_objects_) {
+    ProcessTextObject(obj);
+  }
+  text_objects_.clear();
+  CloseTempLine();
+  return true;
+}
+
+void CPDF_TextPage::BreakLineAtColumnBoundary() {
+  for (const auto& obj : text_objects_) {
+    ProcessTextObject(obj);
+  }
+  text_objects_.clear();
+  CloseTempLine();
+  if (text_buf_.GetSize() && text_buf_.AsStringView().Back() != L'\n') {
+    AppendGeneratedCharacter(L'\r', CFX_Matrix(), /*use_temp_buffer=*/false);
+    AppendGeneratedCharacter(L'\n', CFX_Matrix(), /*use_temp_buffer=*/false);
+  }
+  // The next object starts a new line; do not compare it with the last object
+  // of the previous column.
+  prev_text_obj_ = nullptr;
+}
+
+void CPDF_TextPage::CollectRuleCandidates(
+    const CPDF_PageObjectHolder* holder,
+    const CFX_Matrix& form_matrix,
+    std::vector<CFX_FloatRect>* candidates) const {
+  namespace table_frame = cpdf_textpage_table_frame;
+  for (auto it = holder->begin(); it != holder->end(); ++it) {
+    if (candidates->size() >= table_frame::kMaxRuleCandidates) {
+      return;
+    }
+    const CPDF_PageObject* object = it->get();
+    if (!object->IsActive()) {
+      continue;
+    }
+    if (object->IsForm()) {
+      const CPDF_FormObject* form_object = object->AsForm();
+      CollectRuleCandidates(form_object->form(),
+                            form_object->form_matrix() * form_matrix,
+                            candidates);
+      continue;
+    }
+    if (!object->IsPath()) {
+      continue;
+    }
+    const CPDF_PathObject* path_object = object->AsPath();
+    if (path_object->has_no_filltype() && !path_object->stroke()) {
+      continue;
+    }
+
+    // Thin filled (or hairline-stroked) rectangles: classify the bounding box.
+    const CFX_FloatRect bounds = form_matrix.TransformRect(path_object->GetRect());
+    if (table_frame::ClassifyRule(bounds) != table_frame::RuleOrientation::kNone) {
+      candidates->push_back(bounds);
+      continue;
+    }
+
+    // Stroked outlines (rectangles or polylines): axis-aligned line segments
+    // are rules of their own.
+    if (!path_object->stroke() || !path_object->path().HasRef()) {
+      continue;
+    }
+    constexpr float kAxisTolerance = 0.25f;
+    const CFX_Matrix matrix = path_object->matrix() * form_matrix;
+    const std::vector<CFX_Path::Point>& points = path_object->path().GetPoints();
+    CFX_PointF start;
+    CFX_PointF prev;
+    bool has_prev = false;
+    const auto add_segment = [&](const CFX_PointF& a, const CFX_PointF& b) {
+      CFX_FloatRect rect;
+      if (fabsf(a.y - b.y) <= kAxisTolerance) {
+        rect = CFX_FloatRect(std::min(a.x, b.x), a.y - kAxisTolerance,
+                             std::max(a.x, b.x), a.y + kAxisTolerance);
+      } else if (fabsf(a.x - b.x) <= kAxisTolerance) {
+        rect = CFX_FloatRect(a.x - kAxisTolerance, std::min(a.y, b.y),
+                             a.x + kAxisTolerance, std::max(a.y, b.y));
+      } else {
+        return;
+      }
+      if (table_frame::ClassifyRule(rect) !=
+          table_frame::RuleOrientation::kNone) {
+        candidates->push_back(rect);
+      }
+    };
+    for (const CFX_Path::Point& point : points) {
+      const CFX_PointF current = matrix.Transform(point.point_);
+      switch (point.type_) {
+        case CFX_Path::Point::Type::kMove:
+          start = current;
+          has_prev = true;
+          break;
+        case CFX_Path::Point::Type::kLine:
+          if (has_prev) {
+            add_segment(prev, current);
+          }
+          has_prev = true;
+          break;
+        case CFX_Path::Point::Type::kBezier:
+          has_prev = true;
+          break;
+      }
+      if (point.close_figure_ && has_prev) {
+        if (point.type_ == CFX_Path::Point::Type::kLine) {
+          add_segment(current, start);
+        }
+        prev = start;
+      } else {
+        prev = current;
+      }
+    }
+  }
+}
+
+bool CPDF_TextPage::TableBoundaryBetween(const CFX_FloatRect& prev,
+                                         const CFX_FloatRect& incoming) const {
+  return cpdf_textpage_table_frame::TableBoundaryBetween(table_frames_, prev,
+                                                        incoming);
 }
 
 void CPDF_TextPage::ProcessFormObject(CPDF_FormObject* pFormObj,
@@ -797,6 +1169,9 @@ void CPDF_TextPage::AddCharInfoByLRDirection(wchar_t wChar,
     normalized = GetUnicodeNormalization(wChar);
   }
   if (normalized.empty()) {
+    if (!cpdf_textpage_arabic_extract::ShouldEmitExtractedChar(wChar)) {
+      return;
+    }
     text_buf_.AppendChar(wChar);
     char_list_.push_back(info);
     return;
@@ -804,6 +1179,10 @@ void CPDF_TextPage::AddCharInfoByLRDirection(wchar_t wChar,
   CharInfo modified_info = info;
   modified_info.set_char_type(CharType::kPiece);
   for (wchar_t normalized_char : normalized) {
+    if (!cpdf_textpage_arabic_extract::ShouldEmitExtractedChar(
+            normalized_char)) {
+      continue;
+    }
     modified_info.set_unicode(normalized_char);
     text_buf_.AppendChar(normalized_char);
     char_list_.push_back(modified_info);
@@ -818,9 +1197,15 @@ void CPDF_TextPage::AddCharInfoByRLDirection(wchar_t wChar,
   }
 
   CharInfo modified_info = info;
-  wChar = pdfium::unicode::GetMirrorChar(wChar);
+  // A bracket drawn mirrored by the font program already names its logical
+  // character in ToUnicode; mirroring it again would swap the pair.
+  wChar = cpdf_textpage_arabic_extract::RtlEmissionChar(wChar,
+                                                        info.pre_mirrored());
   DataVector<wchar_t> normalized = GetUnicodeNormalization(wChar);
   if (normalized.empty()) {
+    if (!cpdf_textpage_arabic_extract::ShouldEmitExtractedChar(wChar)) {
+      return;
+    }
     modified_info.set_unicode(wChar);
     text_buf_.AppendChar(wChar);
     char_list_.push_back(modified_info);
@@ -828,9 +1213,266 @@ void CPDF_TextPage::AddCharInfoByRLDirection(wchar_t wChar,
   }
   modified_info.set_char_type(CharType::kPiece);
   for (wchar_t normalized_char : normalized) {
+    if (!cpdf_textpage_arabic_extract::ShouldEmitExtractedChar(
+            normalized_char)) {
+      continue;
+    }
     modified_info.set_unicode(normalized_char);
     text_buf_.AppendChar(normalized_char);
     char_list_.push_back(modified_info);
+  }
+}
+
+cpdf_textpage_diacritic_anchor::DiacriticAnchorOptions
+CPDF_TextPage::ConsumePendingOrphanMark() {
+  cpdf_textpage_diacritic_anchor::DiacriticAnchorOptions options;
+  if (!pending_orphan_mark_.has_value()) {
+    return options;
+  }
+
+  const OrphanMark orphan = *pending_orphan_mark_;
+  pending_orphan_mark_.reset();
+
+  temp_char_list_.push_front(orphan.char_info);
+  temp_text_buf_.Clear();
+  for (const CharInfo& info : temp_char_list_) {
+    temp_text_buf_.AppendChar(info.unicode());
+  }
+
+  options.carried_orphan_index = 0;
+  options.carried_orphan_display_y = orphan.display_origin_y;
+  return options;
+}
+
+void CPDF_TextPage::SortTempLineByVisualX(
+    cpdf_textpage_diacritic_anchor::DiacriticAnchorOptions* anchor_options) {
+  const pdfium::span<const wchar_t> text = temp_text_buf_.GetWideSpan();
+  if (temp_char_list_.size() != text.size() || temp_char_list_.size() <= 1) {
+    return;
+  }
+
+  auto is_mark = [](wchar_t c) {
+    return cpdf_textpage_diacritic_anchor::IsCombiningDiacritic(c);
+  };
+
+  // 1. Keep real glyphs and drop generated spaces before sorting.
+  std::vector<size_t> glyph_indices;
+  glyph_indices.reserve(temp_char_list_.size());
+  for (size_t i = 0; i < temp_char_list_.size(); ++i) {
+    if (text[i] == L' ' &&
+        temp_char_list_[i].char_type() == CharType::kGenerated) {
+      continue;
+    }
+    glyph_indices.push_back(i);
+  }
+
+  // 2. Sort by visual display-space X.
+  std::vector<float> sort_x(temp_char_list_.size());
+  std::vector<CFX_FloatRect> disp_boxes(temp_char_list_.size());
+  for (size_t idx : glyph_indices) {
+    const CFX_FloatRect& raw_box = temp_char_list_[idx].char_box();
+    if (!raw_box.IsEmpty()) {
+      disp_boxes[idx] = display_matrix_.TransformRect(raw_box);
+      sort_x[idx] = (disp_boxes[idx].left + disp_boxes[idx].right) * 0.5f;
+    } else {
+      sort_x[idx] = display_matrix_.Transform(temp_char_list_[idx].origin()).x;
+    }
+  }
+  // LEG-012: a hyphenated line break joins two baselines into this temp line.
+  // Sort each baseline segment on its own and keep the segments in stream
+  // order, otherwise "...-day" + "166/" interleave by X.
+  std::vector<cpdf_textpage_bidi_order::SortGlyph> sort_glyphs;
+  sort_glyphs.reserve(glyph_indices.size());
+  for (size_t idx : glyph_indices) {
+    cpdf_textpage_bidi_order::SortGlyph glyph;
+    glyph.x = sort_x[idx];
+    glyph.y = display_matrix_.Transform(temp_char_list_[idx].origin()).y;
+    glyph.height = disp_boxes[idx].Height();
+    glyph.hyphen_join_marker =
+        temp_char_list_[idx].char_type() == CharType::kHyphen &&
+        text[idx] == 0xfffe;
+    if (const CPDF_TextObject* text_object =
+            temp_char_list_[idx].text_object()) {
+      glyph.font_size = fabsf(display_matrix_.TransformXDistance(
+          temp_char_list_[idx].matrix().TransformXDistance(
+              text_object->GetFontSize())));
+    }
+    sort_glyphs.push_back(glyph);
+  }
+  std::vector<size_t> segment_of_position;
+  const std::vector<size_t> sorted_positions =
+      cpdf_textpage_bidi_order::OrderGlyphsBySegmentThenX(
+          sort_glyphs, &segment_of_position);
+  std::vector<size_t> segment_of(temp_char_list_.size(), 0);
+  {
+    std::vector<size_t> sorted_indices;
+    sorted_indices.reserve(glyph_indices.size());
+    for (size_t position : sorted_positions) {
+      sorted_indices.push_back(glyph_indices[position]);
+    }
+    for (size_t position = 0; position < glyph_indices.size(); ++position) {
+      segment_of[glyph_indices[position]] = segment_of_position[position];
+    }
+    glyph_indices = std::move(sorted_indices);
+  }
+
+  // `space_prefix[i]` counts U+0020 in text[0, i). Generated spaces between
+  // consecutive text objects (Word's zero-width space objects are dropped, so
+  // PDFium synthesizes the word gap) and real spaces both count; they were
+  // all in the stream between two glyphs if the count differs (LEG-007).
+  std::vector<size_t> space_prefix(text.size() + 1, 0);
+  for (size_t i = 0; i < text.size(); ++i) {
+    space_prefix[i + 1] = space_prefix[i] + (text[i] == L' ' ? 1 : 0);
+  }
+  auto stream_space_between = [&space_prefix](size_t a, size_t b) {
+    const size_t lo = std::min(a, b);
+    const size_t hi = std::max(a, b);
+    return space_prefix[hi] - space_prefix[lo + 1] > 0;
+  };
+
+  // 3. Rebuild the line and re-inject spaces between visually separated glyphs.
+  using cpdf_textpage_diacritic_anchor::DiacriticAnchorOptions;
+  const size_t tracked_orphan = anchor_options
+                                    ? anchor_options->carried_orphan_index
+                                    : DiacriticAnchorOptions::kNoCarriedOrphan;
+  size_t new_orphan_index = DiacriticAnchorOptions::kNoCarriedOrphan;
+
+  std::deque<CharInfo> sorted_chars;
+  std::vector<wchar_t> sorted_wchars;
+  sorted_wchars.reserve(glyph_indices.size() + 16);
+  bool has_prev_non_mark = false;
+  wchar_t prev_non_mark_ch = 0;
+  CFX_FloatRect prev_non_mark_box;
+  size_t prev_non_mark_out_idx = 0;
+  size_t prev_non_mark_stream_idx = 0;
+
+  for (size_t k = 0; k < glyph_indices.size(); ++k) {
+    const size_t idx = glyph_indices[k];
+    const wchar_t curr_ch = text[idx];
+    const CFX_FloatRect& curr_box = disp_boxes[idx];
+    if (k > 0 && segment_of[idx] != segment_of[glyph_indices[k - 1]]) {
+      has_prev_non_mark = false;  // LEG-012: no visual gap across baselines.
+    }
+    if (curr_ch == L' ') {
+      has_prev_non_mark = false;
+    } else if (!is_mark(curr_ch)) {
+      if (has_prev_non_mark) {
+        const float gap = curr_box.left - prev_non_mark_box.right;
+        const float line_height =
+            std::max(prev_non_mark_box.Height(), curr_box.Height());
+        // Em size in display space, used for punctuation pairs (LEG-002).
+        float font_size = 0.0f;
+        if (const CPDF_TextObject* text_object =
+                temp_char_list_[idx].text_object()) {
+          font_size = fabsf(display_matrix_.TransformXDistance(
+              temp_char_list_[idx].matrix().TransformXDistance(
+                  text_object->GetFontSize())));
+        }
+        // Digit->digit and Lam->Alef pairs stay joined unless a space was in
+        // the stream between the two glyphs (LEG-007).
+        if (cpdf_textpage_bidi_order::ShouldInsertVisualGapSpaceForPair(
+                prev_non_mark_ch, curr_ch, gap, line_height, font_size,
+                stream_space_between(prev_non_mark_stream_idx, idx))) {
+          CharInfo space_info = temp_char_list_[idx];
+          space_info.set_unicode(L' ');
+          space_info.set_char_type(CharType::kGenerated);
+          const size_t insert_pos = prev_non_mark_out_idx + 1;
+          sorted_chars.insert(sorted_chars.begin() + insert_pos, space_info);
+          sorted_wchars.insert(sorted_wchars.begin() + insert_pos, L' ');
+          if (new_orphan_index != DiacriticAnchorOptions::kNoCarriedOrphan &&
+              new_orphan_index >= insert_pos) {
+            ++new_orphan_index;
+          }
+        }
+      }
+      has_prev_non_mark = true;
+      prev_non_mark_ch = curr_ch;
+      prev_non_mark_box = curr_box;
+      prev_non_mark_out_idx = sorted_chars.size();
+      prev_non_mark_stream_idx = idx;
+    }
+    if (idx == tracked_orphan) {
+      new_orphan_index = sorted_chars.size();
+    }
+    sorted_chars.push_back(std::move(temp_char_list_[idx]));
+    sorted_wchars.push_back(curr_ch);
+  }
+
+  if (anchor_options) {
+    anchor_options->carried_orphan_index = new_orphan_index;
+  }
+  temp_char_list_ = std::move(sorted_chars);
+  temp_text_buf_.Clear();
+  for (wchar_t ch : sorted_wchars) {
+    temp_text_buf_.AppendChar(ch);
+  }
+}
+
+void CPDF_TextPage::CollapseConsecutiveTempSpaces(
+    cpdf_textpage_diacritic_anchor::DiacriticAnchorOptions* anchor_options) {
+  const pdfium::span<wchar_t> text_span = temp_text_buf_.GetWideSpan();
+  const size_t count = std::min(text_span.size(), temp_char_list_.size());
+
+  size_t write = 0;
+  bool prev_space = false;
+  for (size_t read = 0; read < count; ++read) {
+    const bool is_space = text_span[read] == L' ';
+    if (is_space && prev_space) {
+      continue;
+    }
+    if (anchor_options && anchor_options->carried_orphan_index == read) {
+      anchor_options->carried_orphan_index = write;
+    }
+    if (write != read) {
+      text_span[write] = text_span[read];
+      temp_char_list_[write] = temp_char_list_[read];
+    }
+    ++write;
+    prev_space = is_space;
+  }
+
+  if (write < count) {
+    temp_text_buf_.Delete(write, count - write);
+    temp_char_list_.erase(temp_char_list_.begin() + write,
+                          temp_char_list_.begin() + count);
+  }
+}
+
+void CPDF_TextPage::CaptureTrailingOrphanMark() {
+  if (temp_char_list_.empty() || temp_text_buf_.GetLength() == 0) {
+    return;
+  }
+
+  const CharInfo& last_info = temp_char_list_.back();
+  const wchar_t last_cp = temp_text_buf_.AsStringView().Back();
+  if (!cpdf_textpage_diacritic_anchor::IsCombiningDiacritic(last_cp) ||
+      last_info.char_type() == CharType::kPiece) {
+    return;
+  }
+
+  if (cpdf_textpage_arabic_extract::ShouldEmitExtractedChar(last_cp)) {
+    pending_orphan_mark_ = OrphanMark{
+        last_info,
+        display_matrix_.Transform(last_info.origin()).y,
+    };
+  }
+  temp_char_list_.pop_back();
+  temp_text_buf_.Delete(temp_text_buf_.GetLength() - 1, 1);
+}
+
+void CPDF_TextPage::EmitTempLineByBidiOrder() {
+  const pdfium::span<const wchar_t> text_span = temp_text_buf_.GetWideSpan();
+  const std::vector<cpdf_textpage_diacritic_anchor::EmitStep> plan =
+      cpdf_textpage_diacritic_anchor::BuildLineEmitPlan(
+          text_span, temp_char_list_, rtl_ || rtl_context_on_page_);
+  for (const cpdf_textpage_diacritic_anchor::EmitStep& step : plan) {
+    if (step.rtl) {
+      AddCharInfoByRLDirection(text_span[step.index],
+                               temp_char_list_[step.index]);
+    } else {
+      AddCharInfoByLRDirection(text_span[step.index],
+                               temp_char_list_[step.index]);
+    }
   }
 }
 
@@ -838,46 +1480,35 @@ void CPDF_TextPage::CloseTempLine() {
   if (temp_char_list_.empty()) {
     return;
   }
+  // ── RC-2 carry-in ─────────────────────────────────────────────────────────
+  // If a shadda/diacritic was orphaned at the end of the previous line
+  // (MuPDF split a word across two line objects), prepend it here so that
+  // AnchorDiacriticsOnLine() can bind it to the first base on this line.
+  cpdf_textpage_diacritic_anchor::DiacriticAnchorOptions anchor_options =
+      ConsumePendingOrphanMark();
+  SortTempLineByVisualX(&anchor_options);
+  CollapseConsecutiveTempSpaces(&anchor_options);
+#if PDFIUM_ARABIC_DIACRITIC_TRACE
+  fprintf(stdout, "[DIACRITIC_ANCHOR] CloseTempLine: pre-anchor len=%zu\n",
+          temp_text_buf_.GetLength());
+  fflush(stdout);
+#endif  // PDFIUM_ARABIC_DIACRITIC_TRACE
+  cpdf_textpage_diacritic_anchor::AnchorDiacriticsOnLine(
+      temp_char_list_, temp_text_buf_, display_matrix_, anchor_options);
+  //cpdf_textpage_diacritic_anchor::NormalizeRtlWrapWordFragmentOnLine(
+  //    temp_char_list_, temp_text_buf_);
+  cpdf_textpage_diacritic_anchor::NormalizeLamAlefHamzaVisualOrderOnLine(
+      temp_char_list_, temp_text_buf_, display_matrix_);
+  cpdf_textpage_diacritic_anchor::NormalizeLamPlainAlefLigatureOrderOnLine(
+      temp_char_list_, temp_text_buf_, display_matrix_);
+  // ── RC-2 carry-out ────────────────────────────────────────────────────────
+  // A combining mark at the last position was not bound (its base is on the
+  // next MuPDF line object). Save it and strip it from this line's output.
+  CaptureTrailingOrphanMark();
+  EmitTempLineByBidiOrder();
 
-  WideString str = temp_text_buf_.MakeString();
-  bool bPrevSpace = false;
-  for (size_t i = 0; i < str.GetLength(); ++i) {
-    if (str[i] != ' ') {
-      bPrevSpace = false;
-      continue;
-    }
-    if (bPrevSpace) {
-      temp_text_buf_.Delete(i, 1);
-      temp_char_list_.erase(temp_char_list_.begin() + i);
-      str.Delete(i);
-      --i;
-    }
-    bPrevSpace = true;
-  }
-  CFX_BidiString bidi(str);
-  if (rtl_) {
-    bidi.SetOverallDirectionRight();
-  }
-  CFX_BidiChar::Direction eCurrentDirection = bidi.OverallDirection();
-  for (const auto& segment : bidi) {
-    if (segment.direction == CFX_BidiChar::Direction::kRight ||
-        (segment.direction == CFX_BidiChar::Direction::kNeutral &&
-         eCurrentDirection == CFX_BidiChar::Direction::kRight)) {
-      eCurrentDirection = CFX_BidiChar::Direction::kRight;
-      for (int m = segment.start + segment.count; m > segment.start; --m) {
-        AddCharInfoByRLDirection(str[m - 1], temp_char_list_[m - 1]);
-      }
-    } else {
-      if (segment.direction != CFX_BidiChar::Direction::kLeftWeak) {
-        eCurrentDirection = CFX_BidiChar::Direction::kLeft;
-      }
-      for (int m = segment.start; m < segment.start + segment.count; ++m) {
-        AddCharInfoByLRDirection(str[m], temp_char_list_[m]);
-      }
-    }
-  }
   temp_char_list_.clear();
-  temp_text_buf_.Delete(0, temp_text_buf_.GetLength());
+  temp_text_buf_.Clear();
 }
 
 void CPDF_TextPage::ProcessTextObject(
@@ -1063,22 +1694,12 @@ void CPDF_TextPage::FindPreviousTextObject() {
   }
 }
 
-void CPDF_TextPage::SwapTempTextBuf(size_t iCharListStartAppend,
-                                    size_t iBufStartAppend) {
-  DCHECK(!temp_char_list_.empty());
-  if (iCharListStartAppend < temp_char_list_.size()) {
-    auto fwd = temp_char_list_.begin() + iCharListStartAppend;
-    auto rev = temp_char_list_.end() - 1;
-    for (; fwd < rev; ++fwd, --rev) {
-      std::swap(*fwd, *rev);
-    }
-  }
-  pdfium::span<wchar_t> temp_span = temp_text_buf_.GetWideSpan();
-  DCHECK(!temp_span.empty());
-  if (iBufStartAppend < temp_span.size()) {
-    pdfium::span<wchar_t> reverse_span = temp_span.subspan(iBufStartAppend);
-    std::reverse(reverse_span.begin(), reverse_span.end());
-  }
+void CPDF_TextPage::FixMirroredTextObjectOrder(size_t iCharListStartAppend,
+                                               size_t iBufStartAppend) {
+  (void)iBufStartAppend;
+  cpdf_textpage_bidi_order::FixMirroredTextSegmentOrder(
+      temp_char_list_, temp_text_buf_, iCharListStartAppend,
+      temp_char_list_.size(), display_matrix_, rtl_ || rtl_context_on_page_);
 }
 
 void CPDF_TextPage::ProcessTextObject(const TransformedTextObject& obj) {
@@ -1121,15 +1742,36 @@ void CPDF_TextPage::ProcessTextObject(const TransformedTextObject& obj) {
   prev_matrix_ = form_matrix;
 
   const bool bR2L = IsRightToLeft(*pTextObj);
+  if (bR2L) {
+    rtl_context_on_page_ = true;
+  }
   const CFX_Matrix matrix = pTextObj->GetTextMatrix() * form_matrix;
   const bool bIsBidiAndMirrorInverse =
       bR2L && (matrix.a * matrix.d - matrix.b * matrix.c) < 0;
+  const bool has_digits = HasBidiDigitInTextObject(*pTextObj);
   const size_t iBufStartAppend = temp_text_buf_.GetLength();
   const size_t iCharListStartAppend = temp_char_list_.size();
 
   ProcessTextObjectItems(pTextObj, form_matrix, matrix);
-  if (bIsBidiAndMirrorInverse) {
-    SwapTempTextBuf(iCharListStartAppend, iBufStartAppend);
+  for (size_t i = iCharListStartAppend; i < temp_char_list_.size(); ++i) {
+    FX_BIDICLASS bidi_class =
+        pdfium::unicode::GetBidiClass(temp_char_list_[i].unicode());
+    if (bidi_class == FX_BIDICLASS::kAL || bidi_class == FX_BIDICLASS::kR) {
+      rtl_context_on_page_ = true;
+      break;
+    }
+  }
+  bool split_from_prev_object = false;
+  if (iCharListStartAppend > 0) {
+    split_from_prev_object =
+        temp_text_buf_.GetWideSpan()[iCharListStartAppend - 1] == L' ';
+  }
+  const bool arabic_in_append = cpdf_textpage_bidi_order::HasArabicInRange(
+      temp_char_list_, iCharListStartAppend, temp_char_list_.size());
+  if (!arabic_in_append &&
+      (bIsBidiAndMirrorInverse ||
+       (has_digits && !split_from_prev_object && rtl_context_on_page_))) {
+    FixMirroredTextObjectOrder(iCharListStartAppend, iBufStartAppend);
   }
 }
 
@@ -1210,23 +1852,60 @@ CPDF_TextPage::GenerateCharacter CPDF_TextPage::ProcessInsertObject(
     WritingMode = GetTextObjectWritingMode(prev_text_obj_);
   }
 
-  size_t nItem = prev_text_obj_->CountItems();
+  size_t nItem = GetPrevCountItems();
   if (nItem == 0) {
     return GenerateCharacter::kNone;
   }
 
-  CPDF_TextObject::Item PrevItem = prev_text_obj_->GetItemInfo(nItem - 1);
-  CPDF_TextObject::Item item = pObj->GetItemInfo(0);
-  const CFX_FloatRect& this_rect = pObj->GetRect();
-  const CFX_FloatRect& prev_rect = prev_text_obj_->GetRect();
+  CPDF_TextObject::Item PrevItem = PrevItemInfo(nItem - 1);
+  CPDF_TextObject::Item item = ItemInfo(pObj, 0);
+  const CFX_FloatRect& this_rect = GetRect(pObj);
+  const CFX_FloatRect& prev_rect = GetPrevRect(prev_text_obj_);
+
   WideString unicode = pObj->GetFont()->UnicodeFromCharCode(item.char_code_);
   if (unicode.IsEmpty()) {
     unicode += static_cast<wchar_t>(item.char_code_);
   }
 
   wchar_t curChar = unicode[0];
+
+  float last_pos = PrevItem.origin_.x;
+
+  int nLastWidth =
+      GetCharWidth(PrevItem.char_code_, prev_text_obj_->GetFont().Get());
+  float last_width = fabs(nLastWidth * prev_text_obj_->GetFontSize() / 1000);
+
+  int nThisWidth = GetCharWidth(item.char_code_, pObj->GetFont().Get());
+
+  float this_width = fabs(nThisWidth * pObj->GetFontSize() / 1000);
+
+  CFX_Matrix prev_matrix = prev_text_obj_->GetTextMatrix() * prev_matrix_;
+  CFX_Matrix prev_reverse = prev_matrix.GetInverse();
+  CFX_PointF pos =
+      prev_reverse.Transform(form_matrix.Transform(pObj->GetPos()));
+  const CFX_Matrix incoming_matrix = pObj->GetTextMatrix() * form_matrix;
+  const CFX_PointF incoming_display_origin =
+      display_matrix_.Transform(incoming_matrix.Transform(item.origin_));
+
+  const CharInfo* last_temp_char = GetPrevCharInfo();
+  const wchar_t last_temp_char_code =
+      last_temp_char ? last_temp_char->unicode() : 0;
+  // LEG-004: both rects must be in page space (raw GetRect() is object space).
+  const bool table_boundary = TableBoundaryBetween(
+      prev_matrix_.TransformRect(prev_rect), form_matrix.TransformRect(this_rect));
+  const auto suppress_arabic_line_break = [&]() {
+    return cpdf_textpage_diacritic_anchor::
+        ShouldSuppressLineBreakForArabicLineBreak(
+            cpdf_textpage_diacritic_anchor::ArabicLayoutContext(
+                curChar, pObj, prev_text_obj_, pos, incoming_display_origin,
+                last_temp_char, last_temp_char_code,
+                temp_text_buf_.GetWideSpan(), temp_char_list_,
+                display_matrix_, table_boundary));
+  };
+
   if (WritingMode == TextOrientation::kHorizontal) {
-    if (EndHorizontalLine(this_rect, prev_rect)) {
+    if (EndHorizontalLine(this_rect, prev_rect) &&
+        !suppress_arabic_line_break()) {
       return IsHyphen(curChar) ? GenerateCharacter::kHyphen
                                : GenerateCharacter::kLineBreak;
     }
@@ -1238,20 +1917,7 @@ CPDF_TextPage::GenerateCharacter CPDF_TextPage::ProcessInsertObject(
     }
   }
 
-  float last_pos = PrevItem.origin_.x;
-  int nLastWidth =
-      GetCharWidth(PrevItem.char_code_, prev_text_obj_->GetFont().Get());
-  float last_width = nLastWidth * prev_text_obj_->GetFontSize() / 1000;
-  last_width = fabs(last_width);
-  int nThisWidth = GetCharWidth(item.char_code_, pObj->GetFont().Get());
-  float this_width = fabs(nThisWidth * pObj->GetFontSize() / 1000);
   float threshold = std::max(last_width, this_width) / 4;
-
-  CFX_Matrix prev_matrix = prev_text_obj_->GetTextMatrix() * prev_matrix_;
-  CFX_Matrix prev_reverse = prev_matrix.GetInverse();
-
-  CFX_PointF pos =
-      prev_reverse.Transform(form_matrix.Transform(pObj->GetPos()));
   if (last_width < this_width) {
     threshold = prev_reverse.TransformDistance(threshold);
   }
@@ -1286,6 +1952,16 @@ CPDF_TextPage::GenerateCharacter CPDF_TextPage::ProcessInsertObject(
         }
       }
     }
+  }
+  if (bNewline && suppress_arabic_line_break()) {
+#if PDFIUM_ARABIC_DIACRITIC_TRACE
+    fprintf(stdout,
+            "[DIACRITIC_ANCHOR] ProcessInsertObject: suppressed line break "
+            "for Arabic continuation U+%04X\n",
+            static_cast<unsigned>(curChar & 0xFFFF));
+    fflush(stdout);
+#endif  // PDFIUM_ARABIC_DIACRITIC_TRACE
+    bNewline = false;
   }
   if (bNewline) {
     return IsHyphen(curChar) ? GenerateCharacter::kHyphen
@@ -1415,11 +2091,8 @@ void CPDF_TextPage::ProcessTextObjectItems(CPDF_TextObject* text_object,
 
     spacing = 0;
     WideString unicode = font->UnicodeFromCharCode(item.char_code_);
+
     CharType char_type = CharType::kNormal;
-    if (unicode.IsEmpty() && item.char_code_) {
-      unicode += static_cast<wchar_t>(item.char_code_);
-      char_type = CharType::kNotUnicode;
-    }
 
     const FX_RECT rect = font->GetCharBBox(item.char_code_);
     const float fFontSize = text_object->GetFontSize() / 1000;
@@ -1435,10 +2108,69 @@ void CPDF_TextPage::ProcessTextObjectItems(CPDF_TextObject* text_object,
           char_box.left + text_object->GetCharWidth(item.char_code_);
     }
     char_box = matrix.TransformRect(char_box);
+    const CFX_PointF char_origin = matrix.Transform(item.origin_);
 
-    CharInfo charinfo(char_type, item.char_code_, 0,
-                      matrix.Transform(item.origin_), char_box, matrix,
-                      text_object);
+    wchar_t tounicode_char =
+        !unicode.IsEmpty() ? unicode[0] : static_cast<wchar_t>(0);
+    wchar_t chosen_char = tounicode_char;
+
+    if (!unicode.IsEmpty() && item.char_code_ && font_decoder_) {
+      const bool effective_rtl = rtl_ || rtl_context_on_page_;
+      WideString chosen = font_decoder_->ResolveDisplayCharacter(
+          font.Get(), item.char_code_, unicode, effective_rtl);
+      if (chosen.IsEmpty()) {
+        // The omitted glyph still occupies advance. Extend the previous box
+        // across it so a later visual gap pass does not invent a word space.
+        if (!temp_char_list_.empty() &&
+            temp_char_list_.back().char_type() != CharType::kGenerated) {
+          CFX_FloatRect box = temp_char_list_.back().char_box();
+          box.Union(char_box);
+          temp_char_list_.back().set_char_box(box);
+        }
+        continue;
+      }
+      if (chosen != unicode) {
+        unicode = std::move(chosen);
+      }
+      chosen_char = unicode[0];
+    }
+
+    if (unicode.IsEmpty() && item.char_code_ && font_decoder_) {
+      pdfium_font_decoder::DecodeResult decoded = font_decoder_->Decode(
+          font.Get(), item.char_code_, char_box, char_origin);
+      if (!decoded.text.IsEmpty()) {
+        unicode = decoded.text;
+        chosen_char = unicode[0];
+        if (decoded.tier == pdfium_font_decoder::DecodeTier::kOcrPlaceholder) {
+          char_type = CharType::kOcrPending;
+        }
+      }
+    }
+    if (unicode.IsEmpty() && item.char_code_) {
+      unicode += static_cast<wchar_t>(item.char_code_);
+      chosen_char = unicode[0];
+      char_type = CharType::kNotUnicode;
+    }
+
+#if PDFIUM_RTL_DIGIT_TRACE
+    if (font_decoder_ && item.char_code_ &&
+        (IsWesternDigitForTrace(tounicode_char) ||
+         IsWesternDigitForTrace(chosen_char))) {
+      const pdfium_font_decoder::WesternDigitTraceResult trace =
+          font_decoder_->TraceWesternDigit(font.Get(), item.char_code_);
+      LogWesternDigitGlyphTrace(font->GetFontDictObjNum(), item.char_code_,
+                                tounicode_char, trace, chosen_char, char_box);
+    }
+#endif  // PDFIUM_RTL_DIGIT_TRACE
+
+    CharInfo charinfo(char_type, item.char_code_, 0, char_origin, char_box,
+                      matrix, text_object);
+    if (font_decoder_ && item.char_code_ && unicode.GetLength() == 1 &&
+        char_type == CharType::kNormal &&
+        fabsf(matrix.a) >= fabsf(matrix.b)) {
+      charinfo.set_pre_mirrored(font_decoder_->IsBracketGlyphPreMirrored(
+          font.Get(), item.char_code_, unicode[0], matrix.a < 0));
+    }
     if (unicode.IsEmpty()) {
       temp_char_list_.push_back(charinfo);
       temp_text_buf_.AppendChar(0xfffe);

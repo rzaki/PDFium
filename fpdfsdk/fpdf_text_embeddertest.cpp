@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#include <wchar.h>
+
 #include <algorithm>
 #include <array>
 #include <string>
@@ -372,6 +374,466 @@ TEST_F(FPDFTextEmbedderTest, TextHebrewMirrored) {
   EXPECT_EQ(0x000a, buffer[7]);
   EXPECT_EQ(0x05df, buffer[8]);
   EXPECT_EQ(0x05d1, buffer[9]);
+}
+
+TEST_F(FPDFTextEmbedderTest, ArabicEmbeddedDigits) {
+  ASSERT_TRUE(OpenDocument("arabic_digits.pdf"));
+  ScopedPage page = LoadScopedPage(0);
+  ASSERT_TRUE(page);
+
+  ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+  ASSERT_TRUE(textpage);
+
+  static constexpr int kCharCount = 12;
+  ASSERT_EQ(kCharCount, FPDFText_CountChars(textpage.get()));
+
+  unsigned short buffer[kCharCount + 1];
+  std::ranges::fill(buffer, 0x4242);
+  EXPECT_EQ(kCharCount + 1,
+            FPDFText_GetText(textpage.get(), 0, kCharCount, buffer));
+
+  // Line 1: Western digits stored in paint order 0202, with a Hebrew letter.
+  EXPECT_EQ(L'2', buffer[0]);
+  EXPECT_EQ(L'0', buffer[1]);
+  EXPECT_EQ(L'2', buffer[2]);
+  EXPECT_EQ(L'0', buffer[3]);
+  EXPECT_EQ(0x05d1, buffer[4]);
+  EXPECT_EQ(0x000d, buffer[5]);
+  EXPECT_EQ(0x000a, buffer[6]);
+
+  // Line 2: mirrored text matrix, same digit paint order.
+  EXPECT_EQ(L'2', buffer[7]);
+  EXPECT_EQ(L'0', buffer[8]);
+  EXPECT_EQ(L'2', buffer[9]);
+  EXPECT_EQ(L'0', buffer[10]);
+  EXPECT_EQ(0x05d1, buffer[11]);
+}
+
+namespace {
+
+void ExpectTextContains(FPDF_TEXTPAGE textpage, const wchar_t* substring) {
+  ScopedFPDFWideString search = GetFPDFWideString(substring);
+  ScopedFPDFTextFind find(FPDFText_FindStart(textpage, search.get(), 0, 0));
+  EXPECT_TRUE(FPDFText_FindNext(find.get()));
+}
+
+void ExpectTextNotContains(FPDF_TEXTPAGE textpage, const wchar_t* substring) {
+  ScopedFPDFWideString search = GetFPDFWideString(substring);
+  ScopedFPDFTextFind find(FPDFText_FindStart(textpage, search.get(), 0, 0));
+  EXPECT_FALSE(FPDFText_FindNext(find.get()));
+}
+
+}  // namespace
+
+TEST_F(FPDFTextEmbedderTest, ArabicEmbeddedDigitsSplitObjects) {
+  ASSERT_TRUE(OpenDocument("arabic_digits_split_objects.pdf"));
+  ScopedPage page = LoadScopedPage(0);
+  ASSERT_TRUE(page);
+
+  ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+  ASSERT_TRUE(textpage);
+
+  ExpectTextContains(textpage.get(), L"2020");
+  ExpectTextNotContains(textpage.get(), L"0202");
+}
+
+TEST_F(FPDFTextEmbedderTest, ArabicEmbeddedDigitsDigitsOnlyObject) {
+  ASSERT_TRUE(OpenDocument("arabic_digits_digits_only.pdf"));
+  ScopedPage page = LoadScopedPage(0);
+  ASSERT_TRUE(page);
+
+  ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+  ASSERT_TRUE(textpage);
+
+  ExpectTextContains(textpage.get(), L"2020");
+  ExpectTextNotContains(textpage.get(), L"0202");
+}
+
+TEST_F(FPDFTextEmbedderTest, ArabicEmbeddedDigitsNormalMatrix) {
+  ASSERT_TRUE(OpenDocument("arabic_digits_normal_matrix.pdf"));
+  ScopedPage page = LoadScopedPage(0);
+  ASSERT_TRUE(page);
+
+  ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+  ASSERT_TRUE(textpage);
+
+  ExpectTextContains(textpage.get(), L"2020");
+  ExpectTextNotContains(textpage.get(), L"0202");
+}
+
+TEST_F(FPDFTextEmbedderTest, ArabicEmbeddedDigitsWithSeparators) {
+  ASSERT_TRUE(OpenDocument("arabic_digits_separators.pdf"));
+  ScopedPage page = LoadScopedPage(0);
+  ASSERT_TRUE(page);
+
+  ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+  ASSERT_TRUE(textpage);
+
+  ExpectTextContains(textpage.get(), L"02/02/2020");
+}
+
+TEST_F(FPDFTextEmbedderTest, ArabicEmbeddedDigitsTunisianCircular) {
+  ASSERT_TRUE(OpenDocument("bct.pdf"));
+  ScopedPage page = LoadScopedPage(0);
+  ASSERT_TRUE(page);
+
+  ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+  ASSERT_TRUE(textpage);
+
+  ExpectTextContains(textpage.get(), L"2020");
+  ExpectTextNotContains(textpage.get(), L"0202");
+  ExpectTextContains(textpage.get(), L"2016");
+  ExpectTextNotContains(textpage.get(), L"6112");
+  ExpectTextNotContains(textpage.get(), L"6102");
+}
+
+namespace {
+
+// Returns the non-empty lines of the page text (split on CR and LF).
+std::vector<std::wstring> GetNonEmptyPageTextLines(FPDF_TEXTPAGE textpage) {
+  std::vector<std::wstring> lines;
+  const int count = FPDFText_CountChars(textpage);
+  if (count <= 0) {
+    return lines;
+  }
+  std::vector<unsigned short> buffer(count + 1);
+  FPDFText_GetText(textpage, 0, count, buffer.data());
+  std::wstring current;
+  for (int i = 0; i < count; ++i) {
+    const wchar_t ch = static_cast<wchar_t>(buffer[i]);
+    if (ch == L'\r' || ch == L'\n') {
+      if (!current.empty()) {
+        lines.push_back(current);
+        current.clear();
+      }
+      continue;
+    }
+    current.push_back(ch);
+  }
+  if (!current.empty()) {
+    lines.push_back(current);
+  }
+  return lines;
+}
+
+}  // namespace
+
+// LEG-004: the table header cells on the second page of bct.pdf must not be
+// merged into the preceding prose line. The page has a bordered table whose
+// header row ("Numerator" / "Denominator" cells) sits 31.8pt below the prose
+// line that introduces it; the table frame is a hard line boundary.
+TEST_F(FPDFTextEmbedderTest, ArabicTableHeaderNotMergedIntoProseBct) {
+  // U+0627 U+0644 U+0628 U+0633 U+0637 and U+0627 U+0644 U+0645 U+0642 U+0627
+  // U+0645 are the two header cell words.
+  static constexpr wchar_t kNumerator[] = L"\u0627\u0644\u0628\u0633\u0637";
+  static constexpr wchar_t kDenominator[] =
+      L"\u0627\u0644\u0645\u0642\u0627\u0645";
+  // Characters scrambled together when the header row was interleaved with the
+  // prose line.
+  static constexpr wchar_t kInterleavedNumerator[] =
+      L"\u062A\u0627\u0644\u0639\u0628\u0631\u0633\u064A\u0637\u0641";
+  static constexpr wchar_t kInterleavedDenominator[] =
+      L"\u0627\u0644\u0627\u0628\u0644\u0633\u0645\u0642\u0637\u0627";
+  // "... definition of the loans-to-deposits indicator ..." and the end of the
+  // introducing sentence ("... between the numerator and denominator that
+  // follow:").
+  static constexpr wchar_t kProseStart[] =
+      L"\u062A\u0639\u0631\u064A\u0641 \u0645\u0624\u0634\u0631 "
+      L"\u0627\u0644\u0642\u0631\u0648\u0636 \u0639\u0644\u0649 "
+      L"\u0627\u0644\u0648\u062F\u0627\u0626\u0639";
+  static constexpr wchar_t kProseEnd[] =
+      L"\u0628\u0627\u0644\u0639\u0644\u0627\u0642\u0629 \u0628\u064A\u0646 "
+      L"\u0627\u0644\u0628\u0633\u0637 \u0648\u0627\u0644\u0645\u0642\u0627\u0645 "
+      L"\u0627\u0644\u062A\u0627\u0644\u064A\u064A\u0646:";
+
+  ASSERT_TRUE(OpenDocument("bct.pdf"));
+  ScopedPage page = LoadScopedPage(1);
+  ASSERT_TRUE(page);
+
+  ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+  ASSERT_TRUE(textpage);
+
+  ExpectTextNotContains(textpage.get(), kInterleavedNumerator);
+  ExpectTextNotContains(textpage.get(), kInterleavedDenominator);
+
+  const std::vector<std::wstring> lines =
+      GetNonEmptyPageTextLines(textpage.get());
+
+  int prose_line = -1;
+  int header_line = -1;
+  for (size_t i = 0; i < lines.size(); ++i) {
+    const std::wstring& line = lines[i];
+    if (line.find(kProseStart) != std::wstring::npos &&
+        line.find(kProseEnd) != std::wstring::npos) {
+      prose_line = static_cast<int>(i);
+    }
+    // The header row holds only the two cell words (plus separators).
+    if (line.find(kNumerator) != std::wstring::npos &&
+        line.find(kDenominator) != std::wstring::npos &&
+        line.size() <= wcslen(kNumerator) + wcslen(kDenominator) + 3) {
+      header_line = static_cast<int>(i);
+    }
+  }
+
+  // The introducing sentence is intact on one line of its own...
+  ASSERT_GE(prose_line, 0);
+  // ...and the header cells are extracted together on a separate line below.
+  ASSERT_GE(header_line, 0);
+  EXPECT_LT(prose_line, header_line);
+  EXPECT_NE(prose_line, header_line);
+}
+
+// LEG-006: on the second page of bct2.pdf, three rows that end in a short word
+// ("in", "to", "if") were merged with the row below them and their glyphs were
+// interleaved by the visual X sort (articles 5 and 6 sub-bullets and the
+// fourth paragraph of article 6). Rows about 12.6-13.4pt apart with a line
+// height of 10.36 are ordinary line breaks, not word wraps.
+TEST_F(FPDFTextEmbedderTest, ArabicRowsNotInterleavedBct2) {
+  // Scrambled merges observed before the fix.
+  static constexpr wchar_t kScrambledBullet5[] =
+      L"\u0641\u0634\u064A\u0631\u06277\u0621";
+  static constexpr wchar_t kScrambledBullet6[] =
+      L"\u0627\u0644\u0633\u0639\u0628\u062A\u0645\u0645\u0644\u0627\u0628"
+      L"\u0631\u062A";
+  static constexpr wchar_t kScrambledParagraph[] =
+      L"\u0625\u0639\u0630\u0627\u0644\u064A\u0627\u0647\u0627\u0633\u062A"
+      L"\u0628\u0648\u0627\u0644\u062C\u0642\u0627\u0646\u0628\u0648";
+
+  // Each pair is a row that ends in a short word (first) and the row that
+  // follows it (second); they must be extracted as two separate, intact lines.
+  // "... in 7 September 1994 referred to above," / "... buying currencies
+  // that are resold ... under tourist allowances not used".
+  static constexpr wchar_t kRowA[] =
+      L"\u0641\u064A 7 \u0633\u0628\u062A\u0645\u0628\u0631 1994 "
+      L"\u0627\u0644\u0645\u0634\u0627\u0631 \u0625\u0644\u064A\u0647 "
+      L"\u0623\u0639\u0644\u0627\u0647\u060C";
+  static constexpr wchar_t kRowAFollower[] =
+      L"\u0628\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0645\u0646\u062D "
+      L"\u0627\u0644\u0633\u064A\u0627\u062D\u064A\u0629 "
+      L"\u063A\u064A\u0631 \u0627\u0644\u0645\u0633\u062A\u0639\u0645\u0644\u0629";
+  // "to the approved intermediaries number 4 of 2007 referred to above," and
+  // the following bullet "... under expenses of ... missions and trainings".
+  static constexpr wchar_t kRowB[] =
+      L"\u0625\u0644\u0649 \u0627\u0644\u0648\u0633\u0637\u0627\u0621 "
+      L"\u0627\u0644\u0645\u0642\u0628\u0648\u0644\u064A\u0646 \u0639\u062F\u062F "
+      L"4 \u0644\u0633\u0646\u0629 2007 \u0627\u0644\u0645\u0634\u0627\u0631 "
+      L"\u0625\u0644\u064A\u0647 \u0623\u0639\u0644\u0627\u0647\u060C";
+  static constexpr wchar_t kRowBFollower[] =
+      L"\u0628\u0639\u0646\u0648\u0627\u0646 "
+      L"\u0645\u0635\u0627\u0631\u064A\u0641 \u0627\u0644\u0642\u064A\u0627\u0645 "
+      L"\u0628\u0645\u0647\u0645\u0627\u062A \u0648\u062A\u0631\u0628\u0635\u0627\u062A";
+  // "if the purchase of currencies for presentation is required" and the
+  // continuation line "... law number 26 of 2015 referred to above".
+  static constexpr wchar_t kRowC[] =
+      L"\u0625\u0630\u0627 \u0627\u0633\u062A\u0648\u062C\u0628 "
+      L"\u0625\u0646\u062C\u0627\u0632 \u0634\u0631\u0627\u0621 "
+      L"\u0639\u0645\u0644\u0627\u062A \u0627\u0644\u0627\u0633\u062A\u0638\u0647\u0627\u0631";
+  static constexpr wchar_t kRowCFollower[] =
+      L"\u0639\u0644\u064A\u0647\u0627 \u0628\u0627\u0644\u0642\u0627\u0646\u0648\u0646 "
+      L"\u0639\u062F\u062F 26 \u0644\u0633\u0646\u0629 2015 "
+      L"\u0627\u0644\u0645\u0634\u0627\u0631 \u0625\u0644\u064A\u0647 "
+      L"\u0623\u0639\u0644\u0627\u0647";
+
+  ASSERT_TRUE(OpenDocument("bct2.pdf"));
+  ScopedPage page = LoadScopedPage(1);
+  ASSERT_TRUE(page);
+
+  ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+  ASSERT_TRUE(textpage);
+
+  ExpectTextNotContains(textpage.get(), kScrambledBullet5);
+  ExpectTextNotContains(textpage.get(), kScrambledBullet6);
+  ExpectTextNotContains(textpage.get(), kScrambledParagraph);
+
+  const std::vector<std::wstring> lines =
+      GetNonEmptyPageTextLines(textpage.get());
+  const auto find_line = [&lines](const wchar_t* needle) {
+    for (size_t i = 0; i < lines.size(); ++i) {
+      if (lines[i].find(needle) != std::wstring::npos) {
+        return static_cast<int>(i);
+      }
+    }
+    return -1;
+  };
+
+  // The merged lines were 147 / 157 / 204 characters long; every real line on
+  // this page is at most about 125.
+  for (const std::wstring& line : lines) {
+    EXPECT_LE(line.size(), 140u);
+  }
+
+  const wchar_t* const kRows[][2] = {{kRowA, kRowAFollower},
+                                     {kRowB, kRowBFollower},
+                                     {kRowC, kRowCFollower}};
+  for (const auto& pair : kRows) {
+    const int row_line = find_line(pair[0]);
+    const int follower_line = find_line(pair[1]);
+    // Both rows are intact on a line of their own...
+    ASSERT_GE(row_line, 0);
+    ASSERT_GE(follower_line, 0);
+    // ...and the row that follows is not merged into the earlier one.
+    EXPECT_LT(row_line, follower_line);
+    EXPECT_EQ(std::wstring::npos, lines[row_line].find(pair[1]));
+    EXPECT_EQ(std::wstring::npos, lines[follower_line].find(pair[0]));
+  }
+}
+
+// LEG-008: the bracket after the Latin acronym "SED" in an RTL line must be
+// reversed and mirrored. It used to extract as "(SED (" and "(SED(".
+TEST_F(FPDFTextEmbedderTest, ArabicBracketsAroundLatinAcronymBct2) {
+  ASSERT_TRUE(OpenDocument("bct2.pdf"));
+  ScopedPage page = LoadScopedPage(2);
+  ASSERT_TRUE(page);
+
+  ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+  ASSERT_TRUE(textpage);
+
+  const std::vector<std::wstring> lines =
+      GetNonEmptyPageTextLines(textpage.get());
+  size_t sed_lines = 0;
+  for (const std::wstring& line : lines) {
+    if (line.find(L"SED") == std::wstring::npos) {
+      continue;
+    }
+    ++sed_lines;
+    EXPECT_NE(std::wstring::npos, line.find(L"(SED)")) << line.size();
+    EXPECT_EQ(std::wstring::npos, line.find(L"(SED (")) << line.size();
+    EXPECT_EQ(std::wstring::npos, line.find(L"(SED(")) << line.size();
+  }
+  // Three lines of the page mention the acronym.
+  EXPECT_EQ(3u, sed_lines);
+}
+
+// bct2.pdf draws these brackets already mirrored by the font program (ToUnicode
+// names the logical character), so RTL emission must not mirror them again.
+TEST_F(FPDFTextEmbedderTest, ArabicPreMirroredBracketsAroundAmountsBct2) {
+  ASSERT_TRUE(OpenDocument("bct2.pdf"));
+
+  struct Expectation {
+    int page_index;
+    const wchar_t* amount;
+    const wchar_t* inverted;
+  };
+  // Page 1 (50 000 dinar), page 3 (y = 606.58: 200.000, y = 344.09: 500 000).
+  const Expectation expectations[] = {
+      {0, L"(50 000 \u062f\u064a\u0646\u0627\u0631)",
+       L")50 000 \u062f\u064a\u0646\u0627\u0631("},
+      {2, L"(200.000 \u062f\u064a\u0646\u0627\u0631)",
+       L")200.000 \u062f\u064a\u0646\u0627\u0631("},
+      {2, L"( 500 000\u062f\u064a\u0646\u0627\u0631)",
+       L") 500 000\u062f\u064a\u0646\u0627\u0631("},
+  };
+  for (const Expectation& expectation : expectations) {
+    ScopedPage page = LoadScopedPage(expectation.page_index);
+    ASSERT_TRUE(page);
+    ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+    ASSERT_TRUE(textpage);
+    ExpectTextContains(textpage.get(), expectation.amount);
+    ExpectTextNotContains(textpage.get(), expectation.inverted);
+  }
+}
+
+// LEG-010: the shadda glyph over the waw of "لأوّل" used to bind to the
+// neighbouring lam, which hid the lam + hamza-alef ligature pair from the
+// visual-order fix and produced "ألّول".
+TEST_F(FPDFTextEmbedderTest, ArabicShaddaOverWawBeforeLamAlefHamzaBct2) {
+  ASSERT_TRUE(OpenDocument("bct2.pdf"));
+  ScopedPage page = LoadScopedPage(0);
+  ASSERT_TRUE(page);
+  ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+  ASSERT_TRUE(textpage);
+
+  // لأوّل طلب
+  ExpectTextContains(textpage.get(),
+                     L"\u0644\u0623\u0648\u0651\u0644 \u0637\u0644\u0628");
+  // ألّول طلب
+  ExpectTextNotContains(textpage.get(),
+                        L"\u0623\u0644\u0651\u0648\u0644 \u0637\u0644\u0628");
+  // المحوّلة: the same waw defect, shadda used to land on the preceding letter.
+  ExpectTextContains(textpage.get(),
+                     L"\u0627\u0644\u0645\u062d\u0648\u0651\u0644\u0629");
+  ExpectTextNotContains(textpage.get(),
+                        L"\u0627\u0644\u0645\u062d\u0651\u0648\u0644\u0629");
+}
+
+// LEG-011: the page 2 list bullets are SymbolMT gid 16 with ToUnicode U+2212.
+// The Arabic outline policy used to replace them with U+0635.
+TEST_F(FPDFTextEmbedderTest, ArabicSymbolBulletsKeepToUnicodeBct2) {
+  ASSERT_TRUE(OpenDocument("bct2.pdf"));
+  ScopedPage page = LoadScopedPage(1);
+  ASSERT_TRUE(page);
+  ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+  ASSERT_TRUE(textpage);
+
+  // "− استبدال عملات" and "− شراء العملات"
+  ExpectTextContains(textpage.get(),
+                     L"\u2212 \u0627\u0633\u062a\u0628\u062f\u0627\u0644");
+  ExpectTextContains(textpage.get(),
+                     L"\u2212 \u0634\u0631\u0627\u0621 \u0627\u0644\u0639");
+  // "ص استبدال" and "ص شراء"
+  ExpectTextNotContains(textpage.get(),
+                        L"\u0635 \u0627\u0633\u062a\u0628\u062f\u0627\u0644");
+  ExpectTextNotContains(textpage.get(),
+                        L"\u0635 \u0634\u0631\u0627\u0621 \u0627\u0644\u0639");
+
+  const std::vector<std::wstring> lines =
+      GetNonEmptyPageTextLines(textpage.get());
+  size_t bullets = 0;
+  for (const std::wstring& line : lines) {
+    if (line.rfind(L"\u2212 ", 0) == 0) {
+      ++bullets;
+    }
+    EXPECT_NE(L"\u0635 ", line.substr(0, 2)) << line.size();
+  }
+  EXPECT_GE(bullets, 5u);
+}
+
+// Numbered list markers on page 4 are drawn with the same pre-mirrored glyph:
+// the logical text is "1)" and not the double-mirrored "1(".
+TEST_F(FPDFTextEmbedderTest, ArabicPreMirroredListMarkersBct2) {
+  ASSERT_TRUE(OpenDocument("bct2.pdf"));
+  ScopedPage page = LoadScopedPage(3);
+  ASSERT_TRUE(page);
+  ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+  ASSERT_TRUE(textpage);
+
+  for (const wchar_t* marker : {L"1)", L"2)", L"3)"}) {
+    ExpectTextContains(textpage.get(), marker);
+  }
+  for (const wchar_t* marker : {L"1(", L"2(", L"3("}) {
+    ExpectTextNotContains(textpage.get(), marker);
+  }
+}
+
+TEST_F(FPDFTextEmbedderTest, ArabicEmbeddedDigitsBctAlias) {
+  ASSERT_TRUE(OpenDocument("tunisian_circular.pdf"));
+  ScopedPage page = LoadScopedPage(0);
+  ASSERT_TRUE(page);
+
+  ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+  ASSERT_TRUE(textpage);
+
+  ExpectTextContains(textpage.get(), L"2020");
+  ExpectTextNotContains(textpage.get(), L"0202");
+}
+
+TEST_F(FPDFTextEmbedderTest, FontDecoderNoToUnicodeWinAnsi) {
+  ASSERT_TRUE(OpenDocument("font_decoder_no_tounicode.pdf"));
+  ScopedPage page = LoadScopedPage(0);
+  ASSERT_TRUE(page);
+
+  ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+  ASSERT_TRUE(textpage);
+
+  static constexpr int kCharCount = 2;
+  ASSERT_EQ(kCharCount, FPDFText_CountChars(textpage.get()));
+
+  unsigned short buffer[kCharCount + 1];
+  std::ranges::fill(buffer, 0x4242);
+  EXPECT_EQ(kCharCount + 1,
+            FPDFText_GetText(textpage.get(), 0, kCharCount, buffer));
+  EXPECT_EQ(L'A', buffer[0]);
+  EXPECT_EQ(L'B', buffer[1]);
 }
 
 TEST_F(FPDFTextEmbedderTest, TextSearch) {
@@ -2353,4 +2815,66 @@ TEST_F(FPDFTextEmbedderTest, Bug431824298) {
   EXPECT_FALSE(FPDFText_FindNext(search.get()));
   EXPECT_EQ(0, FPDFText_GetSchResultIndex(search.get()));
   EXPECT_EQ(0, FPDFText_GetSchCount(search.get()));
+}
+
+// bct3.pdf page 1 ends with a U+0020 as the last character of the page text.
+// The space check in CPDF_TextPage::Init() used to read one element past the
+// end of char_list_ for that space and aborted in debug builds.
+TEST_F(FPDFTextEmbedderTest, Bct3TrailingSpaceDoesNotReadPastEnd) {
+  ASSERT_TRUE(OpenDocument("bct3.pdf"));
+  ASSERT_EQ(3, FPDF_GetPageCount(document()));
+  for (int i = 0; i < 3; ++i) {
+    ScopedPage page = LoadScopedPage(i);
+    ASSERT_TRUE(page);
+
+    ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+    ASSERT_TRUE(textpage);
+    EXPECT_GT(FPDFText_CountChars(textpage.get()), 0) << "page " << i;
+  }
+}
+
+// LEG-014: on a right-to-left page the right column of a two-column layout is
+// read before the left one, and the two never interleave. Page 7 is built from
+// glyphs that have no ToUnicode entry, so the order is checked with character
+// boxes instead of the extracted text.
+TEST_F(FPDFTextEmbedderTest, Leg014TwoColumnArabicReadingOrder) {
+  ASSERT_TRUE(OpenDocument("arabic_two_column.pdf"));
+  ASSERT_EQ(8, FPDF_GetPageCount(document()));
+  ScopedPage page = LoadScopedPage(7);
+  ASSERT_TRUE(page);
+
+  ScopedFPDFTextPage textpage(FPDFText_LoadPage(page.get()));
+  ASSERT_TRUE(textpage);
+
+  // The two-column box spans y = 319..384; its gutter is x = 291..308.
+  constexpr double kBandBottom = 319.0;
+  constexpr double kBandTop = 384.0;
+  constexpr double kLeftColumnRight = 291.5;
+  constexpr double kRightColumnLeft = 308.0;
+
+  std::vector<char> sides;
+  const int count = FPDFText_CountChars(textpage.get());
+  for (int i = 0; i < count; ++i) {
+    double left = 0;
+    double right = 0;
+    double bottom = 0;
+    double top = 0;
+    ASSERT_TRUE(
+        FPDFText_GetCharBox(textpage.get(), i, &left, &right, &bottom, &top));
+    if (bottom < kBandBottom || top > kBandTop) {
+      continue;
+    }
+    if (right <= kLeftColumnRight) {
+      sides.push_back('L');
+    } else if (left >= kRightColumnLeft) {
+      sides.push_back('R');
+    }
+  }
+
+  const auto first_left = std::ranges::find(sides, 'L');
+  ASSERT_NE(sides.end(), first_left);
+  ASSERT_NE(sides.end(), std::ranges::find(sides, 'R'));
+  EXPECT_EQ(sides.begin(), std::ranges::find(sides, 'R'));
+  // Once the left column starts, no right-column character follows.
+  EXPECT_EQ(std::ranges::find(first_left, sides.end(), 'R'), sides.end());
 }

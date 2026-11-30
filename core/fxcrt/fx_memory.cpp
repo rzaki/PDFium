@@ -17,8 +17,11 @@
 #include "core/fxcrt/check_op.h"
 #include "core/fxcrt/debug/alias.h"
 
+#if BUILDFLAG(IS_WIN) || defined(__MINGW32__)
+#include <malloc.h>
 #if BUILDFLAG(IS_WIN)
 #include <windows.h>
+#endif
 #endif
 
 #if BUILDFLAG(IS_ANDROID)
@@ -90,7 +93,7 @@ void* FX_AlignedAlloc(size_t size, size_t alignment) {
   DCHECK(std::has_single_bit(alignment));
   DCHECK_EQ(alignment % sizeof(void*), 0u);
   void* ptr = nullptr;
-#if defined(COMPILER_MSVC)
+#if BUILDFLAG(IS_WIN) || defined(__MINGW32__)
   ptr = _aligned_malloc(size, alignment);
 #elif BUILDFLAG(IS_ANDROID)
   // Android technically supports posix_memalign(), but does not expose it in

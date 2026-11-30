@@ -1,4 +1,9 @@
 CMAKE_MINIMUM_REQUIRED (VERSION 3.31 FATAL_ERROR)
+
+# CMake 3.31 enables C++ module dependency scanning by default, which MinGW
+# toolchains do not support for this project.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
 project(pdfium
     VERSION 0.0.1
     DESCRIPTION "PDF rendering library"
@@ -17,9 +22,12 @@ set(CMAKE_VISIBILITY_INLINES_HIDDEN 1)
 
 if(WIN32)
     add_definitions(-DWIN32_LEAN_AND_MEAN -DNOMINMAX -DUNICODE)
+endif()
 
+if(MSVC)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /utf-8")
-    # set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS}")
+elseif(MINGW)
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -finput-charset=UTF-8 -fexec-charset=UTF-8")
 else()
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-exceptions -fvisibility=hidden -Wno-return-type")
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fvisibility=hidden")
@@ -32,7 +40,49 @@ message(STATUS "Build type:" ${CMAKE_BUILD_TYPE})
 message(STATUS "C++ Standard: " ${CMAKE_CXX_STANDARD})
 message(STATUS "CMake generates: " ${CMAKE_GENERATOR})
 
+option(PDFIUM_BUILD_FPDFTEXT_UNITTESTS
+       "Build fpdftext unit tests (requires network on first configure)" OFF)
+option(PDFIUM_ARABIC_EXTRACT_SHADDA
+       "Include shadda (U+0651) in extracted Arabic text" ON)
+if(PDFIUM_ARABIC_EXTRACT_SHADDA)
+  set(_PDFIUM_ARABIC_EXTRACT_SHADDA 1)
+else()
+  set(_PDFIUM_ARABIC_EXTRACT_SHADDA 0)
+endif()
+message(STATUS "PDFIUM_ARABIC_EXTRACT_SHADDA: ${_PDFIUM_ARABIC_EXTRACT_SHADDA}")
 set(USE_STATIC_LIBRARY OFF CACHE BOOL "Build as static library. Otherwise - shared")
+if(PDFIUM_BUILD_FPDFTEXT_UNITTESTS)
+  # Internal fpdftext symbols (font_decoder, fxcrt helpers) are not exported
+  # from the shared pdfium DLL on Windows/MinGW.
+  set(USE_STATIC_LIBRARY ON CACHE BOOL "Build as static library. Otherwise - shared"
+      FORCE)
+  message(STATUS "PDFIUM_BUILD_FPDFTEXT_UNITTESTS: forcing USE_STATIC_LIBRARY=ON")
+endif()
+
+# Bundled static archives (agg, openjpeg, lcms) must use the same IPO mode as the
+# final link. Global -fno-lto, MinGW, and static/unittest builds link without LTO;
+# leaving IPO enabled on third_party .a files causes "plugin needed to handle lto
+# object" and bogus undefined opj_* / agg symbols at link time.
+set(_PDFIUM_DISABLE_THIRD_PARTY_IPO OFF)
+if(MINGW)
+  set(_PDFIUM_DISABLE_THIRD_PARTY_IPO ON)
+endif()
+if(CMAKE_CXX_FLAGS MATCHES "-fno-lto" OR CMAKE_C_FLAGS MATCHES "-fno-lto")
+  set(_PDFIUM_DISABLE_THIRD_PARTY_IPO ON)
+endif()
+if(USE_STATIC_LIBRARY OR PDFIUM_BUILD_FPDFTEXT_UNITTESTS)
+  set(_PDFIUM_DISABLE_THIRD_PARTY_IPO ON)
+endif()
+if(_PDFIUM_DISABLE_THIRD_PARTY_IPO)
+  message(STATUS "PDFium: disabling third-party INTERPROCEDURAL_OPTIMIZATION")
+endif()
+
+function(pdfium_disable_third_party_ipo_if_needed target_name)
+  if(_PDFIUM_DISABLE_THIRD_PARTY_IPO AND TARGET ${target_name})
+    set_property(TARGET ${target_name} PROPERTY INTERPROCEDURAL_OPTIMIZATION
+               FALSE)
+  endif()
+endfunction()
 
 #3dparty libraries
 set(USE_SYSTEM_FREETYPE ON CACHE BOOL "Use system freetype")
@@ -48,6 +98,7 @@ set(USE_JAPAN1_MAPS OFF CACHE BOOL "use JAPAN1 maps")
 set(USE_KOREA1_MAPS OFF CACHE BOOL "use KOREA1 maps")
 
 add_subdirectory(third_party/agg23)
+pdfium_disable_third_party_ipo_if_needed(agg)
 
 if(USE_SYSTEM_FAST_FLOAT)
     find_package(FastFloat 8.0.0 REQUIRED)
@@ -76,6 +127,7 @@ if(USE_SYSTEM_LCMS2)
   add_definitions(-DUSE_SYSTEM_LCMS2)
 else(USE_SYSTEM_LCMS2)
    add_subdirectory(third_party/lcms)
+   pdfium_disable_third_party_ipo_if_needed(lcms)
 endif(USE_SYSTEM_LCMS2)
 
 if(USE_SYSTEM_OPENJPEG)
@@ -84,6 +136,7 @@ if(USE_SYSTEM_OPENJPEG)
   add_definitions(-DUSE_SYSTEM_OPENJPEG)
 else(USE_SYSTEM_OPENJPEG)
    add_subdirectory(third_party/libopenjpeg)
+   pdfium_disable_third_party_ipo_if_needed(openjpeg)
 endif(USE_SYSTEM_OPENJPEG)
 
 if(USE_TURBO_JPEG)
@@ -99,8 +152,8 @@ find_package(ZLIB REQUIRED)
 include_directories(${ZLIB_INCLUDE_DIRS})
 add_definitions(-DUSE_SYSTEM_ZLIB)
 
-if(WIN32)
-    # WA for ICU inlclude path. Under Windows it is a part of Windows SDK
+if(MSVC)
+    # WA for ICU include path. Under Windows it is a part of Windows SDK.
     set(ICU_INCLUDE_DIR $ENV{WindowsSdkDir}/Include/$ENV{WindowsSDKLibVersion})
     message(STATUS "ICU_INCLUDE_DIR = ${ICU_INCLUDE_DIR}")
 endif()
@@ -560,8 +613,44 @@ set(FPDFTEXT_SOURCES
     core/fpdftext/cpdf_linkextract.h
     core/fpdftext/cpdf_textpage.cpp
     core/fpdftext/cpdf_textpage.h
+    core/fpdftext/cpdf_textpage_bidi_order.cpp
+    core/fpdftext/cpdf_textpage_bidi_order.h
+    core/fpdftext/cpdf_textpage_columns.cpp
+    core/fpdftext/cpdf_textpage_columns.h
+    core/fpdftext/cpdf_textpage_arabic_char.cpp
+    core/fpdftext/cpdf_textpage_arabic_char.h
+    core/fpdftext/cpdf_textpage_diacritic_anchor.cpp
+    core/fpdftext/cpdf_textpage_diacritic_anchor.h
+    core/fpdftext/cpdf_textpage_arabic_extract.h
+    core/fpdftext/cpdf_textpage_diacritic_trace.h
+    core/fpdftext/cpdf_textpage_table_frame.cpp
+    core/fpdftext/cpdf_textpage_table_frame.h
     core/fpdftext/cpdf_textpagefind.cpp
     core/fpdftext/cpdf_textpagefind.h
+    core/fpdftext/font_decoder/cpdf_font_decoder_adapter.cpp
+    core/fpdftext/font_decoder/cpdf_font_decoder_adapter.h
+    core/fpdftext/font_decoder/font_context.cpp
+    core/fpdftext/font_decoder/font_context.h
+    core/fpdftext/font_decoder/font_decoder_cascade.cpp
+    core/fpdftext/font_decoder/font_decoder_cascade.h
+    core/fpdftext/font_decoder/font_decoder_default_patterns.cpp
+    core/fpdftext/font_decoder/font_decoder_default_patterns.h
+    core/fpdftext/font_decoder/font_decoder_interfaces.h
+    core/fpdftext/font_decoder/font_decoder_types.h
+    core/fpdftext/font_decoder/outline_signature.cpp
+    core/fpdftext/font_decoder/outline_signature.h
+    core/fpdftext/font_decoder/system_font_outline_matcher.cpp
+    core/fpdftext/font_decoder/system_font_outline_matcher.h
+    core/fpdftext/font_decoder/font_store.cpp
+    core/fpdftext/font_decoder/font_store.h
+    core/fpdftext/font_decoder/tier1_glyph_name_resolver.cpp
+    core/fpdftext/font_decoder/tier1_glyph_name_resolver.h
+    core/fpdftext/font_decoder/tier2_freetype_cmap_resolver.cpp
+    core/fpdftext/font_decoder/tier2_freetype_cmap_resolver.h
+    core/fpdftext/font_decoder/tier3_pattern_registry.cpp
+    core/fpdftext/font_decoder/tier3_pattern_registry.h
+    core/fpdftext/font_decoder/tier4_ocr_placeholder.cpp
+    core/fpdftext/font_decoder/tier4_ocr_placeholder.h
     core/fpdftext/unicodenormalizationdata.cpp
     core/fpdftext/unicodenormalizationdata.h
 )
@@ -1079,7 +1168,6 @@ set(ALL_SOURCES
   ${FPDFAPI_PARSER_SOURCE}
   ${FPDFAPI_RENDER_SOURCES}
   ${FPDFDOC_SOURCES}
-  ${FPDFTEXT_SOURCES}
   ${FXCODEC_SOURCES}
   ${FXCRT_SOURCES}
   ${FXGE_SOURCES}
@@ -1092,6 +1180,19 @@ set(ALL_SOURCES
   ${PDFIUM_PUBLIC_CPP_HEADERS}
  )
 
+add_library(fpdftext_exported STATIC ${FPDFTEXT_SOURCES})
+set_target_properties(fpdftext_exported PROPERTIES
+  CXX_VISIBILITY_PRESET default
+  VISIBILITY_INLINES_HIDDEN OFF
+  POSITION_INDEPENDENT_CODE ON
+)
+target_compile_definitions(fpdftext_exported PRIVATE
+  COMPONENT_BUILD
+  FPDF_IMPLEMENTATION
+  PDFIUM_ARABIC_EXTRACT_SHADDA=${_PDFIUM_ARABIC_EXTRACT_SHADDA})
+target_include_directories(fpdftext_exported PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(fpdftext_exported PRIVATE ${FREETYPE_LIBRARIES})
+
 if(USE_STATIC_LIBRARY)
     add_library(pdfium STATIC
          ${ALL_SOURCES}
@@ -1103,12 +1204,31 @@ else(USE_STATIC_LIBRARY)
 endif(USE_STATIC_LIBRARY)
 
 set_property(TARGET pdfium PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
+if(MINGW AND NOT USE_STATIC_LIBRARY)
+  # MinGW LTO on libpdfium.dll duplicates fxcrt::ostringstream vtables across TUs.
+  set_property(TARGET pdfium PROPERTY INTERPROCEDURAL_OPTIMIZATION FALSE)
+endif()
+if(_PDFIUM_DISABLE_THIRD_PARTY_IPO)
+  set_property(TARGET pdfium PROPERTY INTERPROCEDURAL_OPTIMIZATION FALSE)
+endif()
 set_target_properties(pdfium PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_definitions(pdfium PRIVATE COMPONENT_BUILD FPDF_IMPLEMENTATION)
 target_include_directories(pdfium PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 target_link_libraries(pdfium
 PRIVATE
+    fpdftext_exported
+    AGG::agg
+    FastFloat::fast_float
+    JPEG::JPEG
+    LCMS::lcms
+    OpenJpeg::OpenJpeg
+    ${ZLIB_LIBRARY}
+    ${FREETYPE_LIBRARIES}
+    ICU::uc
+)
+
+set(PDFIUM_THIRD_PARTY_LIBS
     AGG::agg
     FastFloat::fast_float
     JPEG::JPEG
@@ -1140,6 +1260,89 @@ target_include_directories(pdfium
 
 add_library(Pdfium::pdfium ALIAS pdfium)
 
+if(PDFIUM_BUILD_FPDFTEXT_UNITTESTS)
+  # LTO across pdfium + fpdftext_exported causes duplicate weak template
+  # symbols on MinGW when both archives are linked into fpdftext_unittests.
+  set_property(TARGET pdfium PROPERTY INTERPROCEDURAL_OPTIMIZATION FALSE)
+  set_property(TARGET fpdftext_exported PROPERTY INTERPROCEDURAL_OPTIMIZATION FALSE)
+endif()
+
+option(PDFIUM_BUILD_SAMPLES "Build sample programs (e.g. extract_arabic_text)" ON)
+
+if(PDFIUM_BUILD_SAMPLES)
+  add_executable(extract_arabic_text samples/extract_arabic_text.cpp)
+  if(MINGW AND USE_STATIC_LIBRARY)
+    target_link_libraries(extract_arabic_text PRIVATE
+      -Wl,--start-group
+      pdfium
+      fpdftext_exported
+      -Wl,--end-group
+      ${PDFIUM_THIRD_PARTY_LIBS}
+    )
+    if(WIN32)
+      target_link_libraries(extract_arabic_text PRIVATE
+        advapi32 gdi32 user32)
+    endif()
+  else()
+    target_link_libraries(extract_arabic_text PRIVATE pdfium)
+  endif()
+endif()
+
+if(PDFIUM_BUILD_FPDFTEXT_UNITTESTS)
+  include(FetchContent)
+  FetchContent_Declare(
+    googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+  )
+  set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+  FetchContent_MakeAvailable(googletest)
+
+  enable_testing()
+
+  add_executable(fpdftext_unittests
+    samples/fpdftext_unittests_main.cpp
+    core/fpdftext/cpdf_textpage_bidi_order_unittest.cpp
+    core/fpdftext/cpdf_textpage_columns_unittest.cpp
+    core/fpdftext/cpdf_textpage_arabic_char_unittest.cpp
+    core/fpdftext/cpdf_textpage_diacritic_anchor_unittest.cpp
+    core/fpdftext/cpdf_textpage_table_frame_unittest.cpp
+    core/fpdftext/font_decoder/font_decoder_conflict_unittest.cpp
+    core/fpdftext/font_decoder/font_decoder_tier2_unittest.cpp
+    core/fxcrt/string_test_support.cpp
+  )
+  target_compile_definitions(fpdftext_unittests PRIVATE
+    PDFIUM_ARABIC_EXTRACT_SHADDA=${_PDFIUM_ARABIC_EXTRACT_SHADDA})
+  target_link_libraries(fpdftext_unittests PRIVATE GTest::gtest)
+  if(MINGW)
+    target_link_libraries(fpdftext_unittests PRIVATE
+      -Wl,--start-group
+      pdfium
+      fpdftext_exported
+      -Wl,--end-group
+      ${PDFIUM_THIRD_PARTY_LIBS}
+    )
+  else()
+    target_link_libraries(fpdftext_unittests PRIVATE
+      pdfium
+      fpdftext_exported
+      ${PDFIUM_THIRD_PARTY_LIBS}
+    )
+  endif()
+  if(WIN32)
+    target_link_libraries(fpdftext_unittests PRIVATE
+      advapi32.lib
+      gdi32.lib
+      user32.lib
+    )
+  endif()
+  target_include_directories(fpdftext_unittests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+  )
+  add_test(NAME fpdftext_unittests COMMAND fpdftext_unittests)
+endif()
+
+if(NOT PDFIUM_BUILD_FPDFTEXT_UNITTESTS)
 ### Install
 include(GNUInstallDirs)
 
@@ -1180,6 +1383,8 @@ install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/PdfiumConfigVersion.cmake"
     DESTINATION  ${CMAKE_INSTALL_LIBDIR}/cmake/pdfium
 )
-
+else()
+  message(STATUS "Skipping install rules (PDFIUM_BUILD_FPDFTEXT_UNITTESTS=ON)")
+endif()
 
 

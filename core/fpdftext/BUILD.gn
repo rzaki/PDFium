@@ -11,8 +11,36 @@ source_set("fpdftext") {
     "cpdf_linkextract.h",
     "cpdf_textpage.cpp",
     "cpdf_textpage.h",
+    "cpdf_textpage_bidi_order.cpp",
+    "cpdf_textpage_bidi_order.h",
+    "cpdf_textpage_columns.cpp",
+    "cpdf_textpage_columns.h",
     "cpdf_textpagefind.cpp",
     "cpdf_textpagefind.h",
+    "font_decoder/cpdf_font_decoder_adapter.cpp",
+    "font_decoder/cpdf_font_decoder_adapter.h",
+    "font_decoder/font_context.cpp",
+    "font_decoder/font_context.h",
+    "font_decoder/font_decoder_cascade.cpp",
+    "font_decoder/font_decoder_cascade.h",
+    "font_decoder/font_decoder_default_patterns.cpp",
+    "font_decoder/font_decoder_default_patterns.h",
+    "font_decoder/font_decoder_interfaces.h",
+    "font_decoder/font_decoder_types.h",
+    "font_decoder/outline_signature.cpp",
+    "font_decoder/outline_signature.h",
+    "font_decoder/system_font_outline_matcher.cpp",
+    "font_decoder/system_font_outline_matcher.h",
+    "font_decoder/font_store.cpp",
+    "font_decoder/font_store.h",
+    "font_decoder/tier1_glyph_name_resolver.cpp",
+    "font_decoder/tier1_glyph_name_resolver.h",
+    "font_decoder/tier2_freetype_cmap_resolver.cpp",
+    "font_decoder/tier2_freetype_cmap_resolver.h",
+    "font_decoder/tier3_pattern_registry.cpp",
+    "font_decoder/tier3_pattern_registry.h",
+    "font_decoder/tier4_ocr_placeholder.cpp",
+    "font_decoder/tier4_ocr_placeholder.h",
     "unicodenormalizationdata.cpp",
     "unicodenormalizationdata.h",
   ]
@@ -22,12 +50,24 @@ source_set("fpdftext") {
     "../fpdfapi/page",
     "../fpdfapi/parser",
     "../fxcrt",
+    "../fxge",
   ]
   visibility = [ "../../*" ]
 }
 
 pdfium_unittest_source_set("unittests") {
-  sources = [ "cpdf_linkextract_unittest.cpp" ]
+  sources = [
+    "cpdf_linkextract_unittest.cpp",
+    "cpdf_textpage_bidi_order_unittest.cpp",
+    "cpdf_textpage_columns_unittest.cpp",
+    "font_decoder/font_decoder_cascade_unittest.cpp",
+    "font_decoder/font_decoder_conflict_unittest.cpp",
+    "font_decoder/font_decoder_tier1_unittest.cpp",
+    "font_decoder/font_decoder_tier2_unittest.cpp",
+    "font_decoder/font_decoder_tier3_unittest.cpp",
+    "font_decoder/font_decoder_tier4_unittest.cpp",
+    "font_decoder/font_store_unittest.cpp",
+  ]
   deps = [ ":fpdftext" ]
   pdfium_root_dir = "../../"
 }
