@@ -9,8 +9,10 @@
 #include <utility>
 
 #include "core/fpdfapi/page/test_with_page_module.h"
+#include "core/fpdfapi/parser/cpdf_array.h"
 #include "core/fpdfapi/parser/cpdf_dictionary.h"
 #include "core/fpdfapi/parser/cpdf_name.h"
+#include "core/fpdfapi/parser/cpdf_number.h"
 #include "core/fpdfapi/parser/cpdf_reference.h"
 #include "core/fpdfapi/parser/cpdf_stream.h"
 #include "core/fpdfapi/parser/cpdf_test_document.h"
@@ -58,4 +60,28 @@ TEST_F(CPDFSimpleFontTest, BaseFontNameWithSubsetting) {
   auto font = pdfium::MakeRetain<TestSimpleFont>(&doc, std::move(font_dict));
   ASSERT_TRUE(font->Load());
   EXPECT_EQ("Swiss", font->GetBaseFontName());
+}
+
+TEST_F(CPDFSimpleFontTest, FiFlGlyphNamesExpandToLetters) {
+  CPDF_TestDocument doc;
+  auto encoding = pdfium::MakeRetain<CPDF_Dictionary>();
+  encoding->SetNewFor<CPDF_Name>("BaseEncoding", "WinAnsiEncoding");
+  auto diffs = encoding->SetNewFor<CPDF_Array>("Differences");
+  diffs->AppendNew<CPDF_Number>(6);
+  diffs->AppendNew<CPDF_Name>("f_l");
+  diffs->AppendNew<CPDF_Number>(15);
+  diffs->AppendNew<CPDF_Name>("f_i");
+  diffs->AppendNew<CPDF_Name>("h.sc");
+
+  auto font_dict = pdfium::MakeRetain<CPDF_Dictionary>();
+  font_dict->SetNewFor<CPDF_Name>("BaseFont", "GaramondPremrPro");
+  font_dict->SetFor("Encoding", encoding);
+
+  auto font = pdfium::MakeRetain<TestSimpleFont>(&doc, std::move(font_dict));
+  ASSERT_TRUE(font->Load());
+  EXPECT_EQ(L"fl", font->UnicodeFromCharCode(6));
+  EXPECT_EQ(L"fi", font->UnicodeFromCharCode(15));
+  // A small-cap name stays unmapped. Doc 00007 already decodes those
+  // capitals as the letters ToUnicode (here, nothing) names.
+  EXPECT_TRUE(font->UnicodeFromCharCode(16).IsEmpty());
 }

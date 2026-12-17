@@ -139,6 +139,24 @@ WideString CPDF_Font::UnicodeFromCharCode(uint32_t charcode) const {
   return to_unicode_map_ ? to_unicode_map_->Lookup(charcode) : WideString();
 }
 
+bool CPDF_Font::HasExplicitlyEmptyUnicode(uint32_t charcode) const {
+  if (!to_unicode_loaded_) {
+    LoadUnicodeMap();
+  }
+
+  return to_unicode_map_ && to_unicode_map_->IsExplicitlyEmpty(charcode);
+}
+
+std::vector<std::pair<uint32_t, wchar_t>>
+CPDF_Font::GetSingleCharToUnicodeMappings() const {
+  if (!to_unicode_loaded_) {
+    LoadUnicodeMap();
+  }
+
+  return to_unicode_map_ ? to_unicode_map_->GetSingleCharMappings()
+                         : std::vector<std::pair<uint32_t, wchar_t>>();
+}
+
 uint32_t CPDF_Font::CharCodeFromUnicode(wchar_t unicode) const {
   if (!to_unicode_loaded_) {
     LoadUnicodeMap();

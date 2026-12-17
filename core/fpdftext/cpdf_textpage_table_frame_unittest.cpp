@@ -214,3 +214,115 @@ TEST(CPDFTextPageTableFrameTest, BoundaryBetweenDifferentFrames) {
   const CFX_FloatRect cell_in_second(175.2f, 258.57f + dy, 199.5f, 272.65f + dy);
   EXPECT_TRUE(tf::TableBoundaryBetween(frames, HeaderCellRect(), cell_in_second));
 }
+
+TEST(CPDFTextPageTableFrameTest, RuledCellGridFullWallsAreAtomic) {
+  tf::TableFrame frame;
+  frame.bounds = CFX_FloatRect(0, 0, 300, 200);
+  frame.horizontal_rules = {
+      CFX_FloatRect(0, 199.5f, 300, 200),
+      CFX_FloatRect(0, 99.5f, 300, 100),
+      CFX_FloatRect(0, 0, 300, 0.5f),
+  };
+  frame.vertical_rules = {
+      CFX_FloatRect(0, 0, 0.5f, 200),
+      CFX_FloatRect(99.5f, 0, 100.5f, 200),
+      CFX_FloatRect(199.5f, 0, 200.5f, 200),
+      CFX_FloatRect(299.5f, 0, 300, 200),
+  };
+
+  const tf::RuledCellGrid grid = tf::BuildRuledCellGrid(frame);
+  ASSERT_EQ(6u, grid.cells.size());
+  for (const tf::RuledCell& cell : grid.cells) {
+    EXPECT_EQ(1u, cell.rowspan);
+    EXPECT_EQ(1u, cell.colspan);
+  }
+}
+
+TEST(CPDFTextPageTableFrameTest, RuledCellGridHeaderSpanWhenInteriorVMissing) {
+  tf::TableFrame frame;
+  frame.bounds = CFX_FloatRect(0, 0, 300, 200);
+  frame.horizontal_rules = {
+      CFX_FloatRect(0, 199.5f, 300, 200),
+      CFX_FloatRect(0, 99.5f, 300, 100),
+      CFX_FloatRect(0, 0, 300, 0.5f),
+  };
+  frame.vertical_rules = {
+      CFX_FloatRect(0, 0, 0.5f, 200),
+      CFX_FloatRect(299.5f, 0, 300, 200),
+      CFX_FloatRect(99.5f, 0, 100.5f, 100),
+      CFX_FloatRect(199.5f, 0, 200.5f, 100),
+  };
+
+  const tf::RuledCellGrid grid = tf::BuildRuledCellGrid(frame);
+  ASSERT_EQ(4u, grid.cells.size());
+  bool found_header = false;
+  size_t body = 0;
+  for (const tf::RuledCell& cell : grid.cells) {
+    if (cell.row == 0 && cell.col == 0 && cell.colspan == 3 &&
+        cell.rowspan == 1) {
+      found_header = true;
+    }
+    if (cell.row == 1 && cell.rowspan == 1 && cell.colspan == 1) {
+      ++body;
+    }
+  }
+  EXPECT_TRUE(found_header);
+  EXPECT_EQ(3u, body);
+}
+
+TEST(CPDFTextPageTableFrameTest, RuledCellGridDividerJunctionDoesNotCloseHeader) {
+  // Page 68 shape: interior verticals stop on the divider under an open header
+  // band, and a separate stub exists only in the number row above. The header
+  // band must colspan; the number row and body stay 1x1.
+  tf::TableFrame frame;
+  frame.bounds = CFX_FloatRect(0, 0, 300, 300);
+  frame.horizontal_rules = {
+      CFX_FloatRect(0, 299.5f, 300, 300),
+      CFX_FloatRect(0, 199.5f, 300, 200),
+      CFX_FloatRect(0, 99.5f, 300, 100),
+      CFX_FloatRect(0, 0, 300, 0.5f),
+  };
+  frame.vertical_rules = {
+      CFX_FloatRect(0, 0, 0.5f, 300),
+      CFX_FloatRect(299.5f, 0, 300, 300),
+      // Body only — top meets the divider, does not enter the header band.
+      CFX_FloatRect(99.5f, 0, 100.5f, 100),
+      CFX_FloatRect(199.5f, 0, 200.5f, 100),
+      // Number row only — bottom meets the divider, does not enter the header.
+      CFX_FloatRect(99.5f, 200, 100.5f, 300),
+      CFX_FloatRect(199.5f, 200, 200.5f, 300),
+  };
+
+  const tf::RuledCellGrid grid = tf::BuildRuledCellGrid(frame);
+  ASSERT_EQ(7u, grid.cells.size());
+  bool found_header = false;
+  size_t number_row = 0;
+  size_t body = 0;
+  for (const tf::RuledCell& cell : grid.cells) {
+    if (cell.row == 1 && cell.col == 0 && cell.colspan == 3 &&
+        cell.rowspan == 1) {
+      found_header = true;
+    }
+    if (cell.row == 0 && cell.rowspan == 1 && cell.colspan == 1) {
+      ++number_row;
+    }
+    if (cell.row == 2 && cell.rowspan == 1 && cell.colspan == 1) {
+      ++body;
+    }
+  }
+  EXPECT_TRUE(found_header);
+  EXPECT_EQ(3u, number_row);
+  EXPECT_EQ(3u, body);
+}
+
+TEST(CPDFTextPageTableFrameTest, BuildTableFrameGridsPreservesMergedRules) {
+  const std::vector<tf::TableFrame> grids =
+      tf::BuildTableFrameGrids(BctPage2Rules());
+  ASSERT_EQ(1u, grids.size());
+  EXPECT_NEAR(70.46f, grids[0].bounds.left, 0.01f);
+  EXPECT_NEAR(503.38f, grids[0].bounds.right, 0.01f);
+  EXPECT_NEAR(97.22f, grids[0].bounds.bottom, 0.01f);
+  EXPECT_NEAR(280.97f, grids[0].bounds.top, 0.01f);
+  EXPECT_EQ(3u, grids[0].horizontal_rules.size());
+  EXPECT_EQ(3u, grids[0].vertical_rules.size());
+}

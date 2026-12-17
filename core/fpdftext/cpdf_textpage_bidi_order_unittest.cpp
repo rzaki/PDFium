@@ -224,6 +224,70 @@ TEST(CPDFTextPageBidiOrderTest, VisualGapSpace_NonPunctuationUsesGlyphHeightRule
   EXPECT_FALSE(ShouldInsertVisualGapSpace(L'a', L'b', 5.0f, 0.0f, 14.0f));
 }
 
+// LEG-030: between two Arabic letters the gap must also reach 0.16 em. The
+// glyph-height rule alone is ~1.3 pt for short glyphs (dal, alef, kashida),
+// which stretched or justified lines exceed inside one word. Measurements are
+// from 1part1-112461_v90_tcm11-112461.pdf (14.04 pt) and Cir_2026_10__ar.pdf.
+TEST(CPDFTextPageBidiOrderTest, VisualGapSpace_ShortArabicPairInsideWordStaysJoined) {
+  using cpdf_textpage_bidi_order::ShouldInsertVisualGapSpace;
+  // dal/ain, dal/heh, alef/ain, kashida/kashida: 0.22 * line_height would
+  // insert a space, but the gap is < 0.16 em.
+  EXPECT_FALSE(ShouldInsertVisualGapSpace(L'\u062F', L'\u0639', 1.362f, 5.855f,
+                                          14.04f));
+  EXPECT_FALSE(ShouldInsertVisualGapSpace(L'\u062F', L'\u0647', 1.474f, 6.164f,
+                                          14.04f));
+  EXPECT_FALSE(ShouldInsertVisualGapSpace(L'\u0627', L'\u0639', 1.98f, 8.72f,
+                                          14.04f));
+  EXPECT_FALSE(ShouldInsertVisualGapSpace(L'\u0640', L'\u0640', 0.56f, 1.04f,
+                                          12.0f));
+}
+
+TEST(CPDFTextPageBidiOrderTest, VisualGapSpace_ArabicWordGapStillInsertsSpace) {
+  using cpdf_textpage_bidi_order::ShouldInsertVisualGapSpace;
+  // Genuine word gaps (0.22-0.45 em) between Arabic letters.
+  EXPECT_TRUE(ShouldInsertVisualGapSpace(L'\u0645', L'\u0647', 3.187f, 6.304f,
+                                         14.04f));
+  EXPECT_TRUE(ShouldInsertVisualGapSpace(L'\u0637', L'\u0627', 2.61f, 7.55f,
+                                         11.0f));
+  EXPECT_TRUE(ShouldInsertVisualGapSpace(L'\u0629', L'\u0643', 3.61f, 8.91f,
+                                         14.04f));
+  // Word gaps of 0.17 em in pdfium_an_and_cand.pdf (8.5 pt, tall pair): the
+  // glyph-height threshold is already above the 0.16 em floor there.
+  EXPECT_TRUE(ShouldInsertVisualGapSpace(L'\u0621', L'\u0627', 1.445f, 6.554f,
+                                         8.5f));
+  EXPECT_TRUE(ShouldInsertVisualGapSpace(L'\u0642', L'\u0627', 1.479f, 6.554f,
+                                         8.5f));
+  // Bahij title "التجارة": reh→alef ink gap is 0.171 em (2.05 pt at 12 pt).
+  // It sits on the 0.170 em word-gap band above, so it still splits.
+  EXPECT_TRUE(ShouldInsertVisualGapSpace(L'\u0631', L'\u0627', 2.052f, 8.0f,
+                                         12.0f));
+}
+
+TEST(CPDFTextPageBidiOrderTest, VisualGapSpace_CondensedLatinKerningStaysInWord) {
+  using cpdf_textpage_bidi_order::ShouldInsertVisualGapSpace;
+  // Ink is about half the em. A 1pt kerning gap must not split "balance";
+  // a 2.8pt gap is still the space in "Listed Shares".
+  EXPECT_FALSE(
+      ShouldInsertVisualGapSpace(L'n', L'c', 1.0f, 3.4f, 8.0f));
+  EXPECT_FALSE(
+      ShouldInsertVisualGapSpace(L'n', L'-', 0.7f, 3.3f, 8.0f));
+  EXPECT_FALSE(
+      ShouldInsertVisualGapSpace(0x2019, L's', 1.0f, 3.4f, 8.0f));
+  EXPECT_TRUE(
+      ShouldInsertVisualGapSpace(L'd', L'S', 2.8f, 4.6f, 8.0f));
+}
+
+TEST(CPDFTextPageBidiOrderTest, VisualGapSpace_ArabicFloorDoesNotAffectOtherPairs) {
+  using cpdf_textpage_bidi_order::ShouldInsertVisualGapSpace;
+  // Latin keeps the glyph-height rule: 1.0 > 0.22 * 2.0 although 1.0 < 0.16 em.
+  EXPECT_TRUE(ShouldInsertVisualGapSpace(L'a', L'b', 1.0f, 2.0f, 14.0f));
+  // Digit/Arabic pairs use the 0.12 digit factor, no floor.
+  EXPECT_TRUE(ShouldInsertVisualGapSpace(L'2', L'\u0645', 0.6f, 4.0f, 14.0f));
+  // Without a font size the Arabic pair keeps the old rule (1.362 > 1.288).
+  EXPECT_TRUE(ShouldInsertVisualGapSpace(L'\u062F', L'\u0639', 1.362f, 5.855f,
+                                         0.0f));
+}
+
 TEST(CPDFTextPageBidiOrderTest, VisualGapSpace_UnknownFontSizeFallsBackToOldRule) {
   using cpdf_textpage_bidi_order::ShouldInsertVisualGapSpace;
   // Old rule: 0.22 * 5.854 = 1.288, so a 1.613 gap still inserts a space.
@@ -284,6 +348,38 @@ TEST(CPDFTextPageBidiOrderTest, PairGapSpace_DigitInsideNumberStaysJoined) {
                                                    8.18f, 11.04f, false))
         << gap;
   }
+}
+
+// LEG-056: digit↔slash bearing gaps must not inject a synthetic space (EN/AN).
+TEST(CPDFTextPageBidiOrderTest, PairGapSpace_DigitSlashDateStaysJoined) {
+  using cpdf_textpage_bidi_order::ShouldInsertVisualGapSpaceForPair;
+  // Typical date gaps (~0.12–0.22 * line_height) around '/' on 1part1 Page 0.
+  const float line_height = 10.0f;
+  const float font_size = 11.0f;
+  for (float gap : {1.0f, 1.2f, 2.0f, 3.0f}) {
+    EXPECT_FALSE(ShouldInsertVisualGapSpaceForPair(L'4', L'/', gap, line_height,
+                                                   font_size, false))
+        << gap;
+    EXPECT_FALSE(ShouldInsertVisualGapSpaceForPair(L'/', L'3', gap, line_height,
+                                                   font_size, false))
+        << gap;
+    EXPECT_FALSE(ShouldInsertVisualGapSpaceForPair(L'\u0664', L'/', gap,
+                                                   line_height, font_size,
+                                                   false))
+        << gap;
+    EXPECT_FALSE(ShouldInsertVisualGapSpaceForPair(L'/', L'\u0663', gap,
+                                                   line_height, font_size,
+                                                   false))
+        << gap;
+  }
+  // A real stream space between digit and slash may still insert when the
+  // geometric gap exceeds the threshold.
+  EXPECT_TRUE(ShouldInsertVisualGapSpaceForPair(L'3', L'/', 3.0f, line_height,
+                                                font_size, true));
+  // Digit↔Arabic letter across '/' is not this rule; letter side uses normal
+  // gaps. Digit/slash itself stays joined (circular refs: "2/رب").
+  EXPECT_FALSE(ShouldInsertVisualGapSpaceForPair(L'2', L'/', 2.0f, line_height,
+                                                 font_size, false));
 }
 
 TEST(CPDFTextPageBidiOrderTest, PairGapSpace_FarApartSplitDigitsStayJoined) {
@@ -447,3 +543,346 @@ TEST(CPDFTextPageBidiOrderTest, LinesWithoutJoinMarkersAreOneSegment) {
   EXPECT_EQ((std::vector<size_t>{0, 0, 0}), segments);
   EXPECT_TRUE(OrderGlyphsBySegmentThenX({}, nullptr).empty());
 }
+
+// LEG-023: ReorderNumericClustersOnLine uses display-space X and leaves
+// vertically stacked digit columns untouched.
+TEST(CPDFTextPageBidiOrderTest, ReorderNumericClusters_UsesDisplayMatrixX) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  // 90 deg CCW display rotation: display_x = -page_y, display_y = page_x.
+  // Digits painted at descending display X (page_y = 10, 20, 30, 40 ->
+  // display_x = -10, -20, -30, -40) share page_x = 100 (so display_y = 100).
+  AppendChar(char_list, text_buf, L'6', 100.0f, 10.0f);
+  AppendChar(char_list, text_buf, L'1', 100.0f, 20.0f);
+  AppendChar(char_list, text_buf, L'0', 100.0f, 30.0f);
+  AppendChar(char_list, text_buf, L'2', 100.0f, 40.0f);
+
+  const CFX_Matrix rot90(0.0f, 1.0f, -1.0f, 0.0f, 0.0f, 0.0f);
+  size_t range_end = char_list.size();
+  cpdf_textpage_bidi_order::ReorderNumericClustersOnLine(
+      char_list, text_buf, 0, range_end, rot90, /*rtl_context=*/true);
+
+  EXPECT_EQ(L"2016", GetText(text_buf));
+  EXPECT_EQ(char_list.size(), text_buf.GetLength());
+}
+
+TEST(CPDFTextPageBidiOrderTest, ReorderNumericClusters_SkipsVerticalColumn) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  // Digits stacked in a table-header column (near-equal X, different Y):
+  // not a horizontal numeric cluster, so order must stay unchanged.
+  AppendChar(char_list, text_buf, L'4', 311.58f, 548.65f);
+  AppendChar(char_list, text_buf, L'3', 311.59f, 578.48f);
+  AppendChar(char_list, text_buf, L'2', 311.61f, 607.68f);
+  AppendChar(char_list, text_buf, L'1', 311.63f, 637.33f);
+
+  ReorderLine(char_list, text_buf, /*rtl_line=*/true);
+
+  EXPECT_EQ(L"4321", GetText(text_buf));
+  EXPECT_EQ(char_list.size(), text_buf.GetLength());
+}
+
+// LEG-015 / LEG-023: Step 1 baseline-axis detection for horizontal, 90-CW,
+// and 90-CCW rotated lines.
+TEST(CPDFTextPageBidiOrderTest, ResolveLineDisplayMatrix_HorizontalUnchanged) {
+  const CFX_Matrix display(1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 800.0f);
+  const CFX_Matrix horiz_tm(10.0f, 0.0f, 0.0f, 10.0f, 100.0f, 200.0f);
+  EXPECT_FALSE(
+      cpdf_textpage_bidi_order::IsRotatedInDisplaySpace(horiz_tm, display));
+
+  std::deque<CharInfo> char_list;
+  char_list.emplace_back(CPDF_TextPage::CharType::kNormal, 0, L'1',
+                         CFX_PointF(100.0f, 200.0f),
+                         CFX_FloatRect(100.0f, 200.0f, 106.0f, 210.0f),
+                         horiz_tm, nullptr);
+  bool is_rotated = true;
+  const CFX_Matrix resolved =
+      cpdf_textpage_bidi_order::ResolveLineDisplayMatrix(
+          char_list, 0, char_list.size(), display, &is_rotated);
+  EXPECT_FALSE(is_rotated);
+  EXPECT_FLOAT_EQ(display.a, resolved.a);
+  EXPECT_FLOAT_EQ(display.b, resolved.b);
+  EXPECT_FLOAT_EQ(display.c, resolved.c);
+  EXPECT_FLOAT_EQ(display.d, resolved.d);
+  EXPECT_FLOAT_EQ(display.e, resolved.e);
+  EXPECT_FLOAT_EQ(display.f, resolved.f);
+}
+
+TEST(CPDFTextPageBidiOrderTest, ResolveLineDisplayMatrix_90CWAnd90CCW) {
+  const CFX_Matrix display(1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 800.0f);
+  // 90-CW on /Rotate 0: Tm = [0 -s s 0 tx ty]. Baseline advances along -y_pdf
+  // (+y_disp), glyph ascent along +x_pdf (+x_disp).
+  const CFX_Matrix cw_tm(0.0f, -10.0f, 10.0f, 0.0f, 300.0f, 500.0f);
+  EXPECT_TRUE(
+      cpdf_textpage_bidi_order::IsRotatedInDisplaySpace(cw_tm, display));
+  std::deque<CharInfo> cw_list;
+  // Generated space with identity matrix must not bias orientation detection.
+  cw_list.emplace_back(CPDF_TextPage::CharType::kGenerated, 0, L' ',
+                       CFX_PointF(300.0f, 500.0f), CFX_FloatRect(),
+                       CFX_Matrix(10.0f, 0.0f, 0.0f, 10.0f, 0.0f, 0.0f),
+                       nullptr);
+  cw_list.emplace_back(CPDF_TextPage::CharType::kNormal, 0, 0x0645,
+                       CFX_PointF(300.0f, 500.0f),
+                       CFX_FloatRect(300.0f, 490.0f, 310.0f, 500.0f), cw_tm,
+                       nullptr);
+  bool cw_rotated = false;
+  const CFX_Matrix cw_resolved =
+      cpdf_textpage_bidi_order::ResolveLineDisplayMatrix(
+          cw_list, 0, cw_list.size(), display, &cw_rotated);
+  EXPECT_TRUE(cw_rotated);
+  const CFX_Matrix cw_effective = cw_tm * cw_resolved;
+  EXPECT_NEAR(10.0f, cw_effective.a, 1e-4f);
+  EXPECT_NEAR(0.0f, cw_effective.b, 1e-4f);
+  EXPECT_NEAR(0.0f, cw_effective.c, 1e-4f);
+  EXPECT_NEAR(-10.0f, cw_effective.d, 1e-4f);
+
+  // 90-CCW on /Rotate 0: Tm = [0 +s -s 0 tx ty]. Baseline advances along
+  // +y_pdf (-y_disp), glyph ascent along -x_pdf (-x_disp).
+  const CFX_Matrix ccw_tm(0.0f, 10.0f, -10.0f, 0.0f, 300.0f, 200.0f);
+  EXPECT_TRUE(
+      cpdf_textpage_bidi_order::IsRotatedInDisplaySpace(ccw_tm, display));
+  std::deque<CharInfo> ccw_list;
+  ccw_list.emplace_back(CPDF_TextPage::CharType::kNormal, 0, 0x0645,
+                        CFX_PointF(300.0f, 200.0f),
+                        CFX_FloatRect(290.0f, 200.0f, 300.0f, 210.0f), ccw_tm,
+                        nullptr);
+  bool ccw_rotated = false;
+  const CFX_Matrix ccw_resolved =
+      cpdf_textpage_bidi_order::ResolveLineDisplayMatrix(
+          ccw_list, 0, ccw_list.size(), display, &ccw_rotated);
+  EXPECT_TRUE(ccw_rotated);
+  const CFX_Matrix ccw_effective = ccw_tm * ccw_resolved;
+  EXPECT_NEAR(10.0f, ccw_effective.a, 1e-4f);
+  EXPECT_NEAR(0.0f, ccw_effective.b, 1e-4f);
+  EXPECT_NEAR(0.0f, ccw_effective.c, 1e-4f);
+  EXPECT_NEAR(-10.0f, ccw_effective.d, 1e-4f);
+}
+
+// LEG-002: Strip spurious spaces before trailing punctuation while keeping
+// `char_list` and `text_buf` strictly 1:1 (LEG-022).
+namespace {
+
+std::wstring RunStripTrailingPunct(const std::wstring& input,
+                                   bool generated_spaces = false,
+                                   bool with_control_char = false) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  // Prefix an earlier line so non-zero `char_line_start`/`text_line_start`
+  // offsets are exercised as well.
+  char_list.emplace_back(CPDF_TextPage::CharType::kNormal, 1, L'X',
+                         CFX_PointF(), CFX_FloatRect(), CFX_Matrix(), nullptr);
+  text_buf.AppendChar(L'X');
+  if (with_control_char) {
+    // Control char U+0002 lives in `char_list` only, never in `text_buf`.
+    char_list.emplace_back(CPDF_TextPage::CharType::kNormal, 2, 0x0002,
+                           CFX_PointF(), CFX_FloatRect(), CFX_Matrix(),
+                           nullptr);
+  }
+  const size_t char_start = char_list.size();
+  const size_t text_start = text_buf.GetLength();
+  for (size_t i = 0; i < input.size(); ++i) {
+    if (with_control_char && i == 1) {
+      char_list.emplace_back(CPDF_TextPage::CharType::kNormal, 3, 0x0002,
+                             CFX_PointF(), CFX_FloatRect(), CFX_Matrix(),
+                             nullptr);
+    }
+    const wchar_t ch = input[i];
+    const auto type = (generated_spaces && ch == L' ')
+                          ? CPDF_TextPage::CharType::kGenerated
+                          : CPDF_TextPage::CharType::kNormal;
+    char_list.emplace_back(type, static_cast<uint32_t>(i + 10), ch,
+                           CFX_PointF(), CFX_FloatRect(), CFX_Matrix(),
+                           nullptr);
+    text_buf.AppendChar(ch);
+  }
+  cpdf_textpage_bidi_order::StripSpuriousSpaceBeforeTrailingPunctuation(
+      char_list, text_buf, char_start, text_start);
+
+  // Verify 1:1 synchronization between non-control `char_list` entries and
+  // `text_buf` (LEG-022).
+  size_t non_control_count = 0;
+  for (const CharInfo& info : char_list) {
+    if (info.unicode() != 0x0002) {
+      EXPECT_LT(non_control_count, text_buf.GetLength());
+      if (non_control_count < text_buf.GetLength()) {
+        EXPECT_EQ(info.unicode(), text_buf.GetWideSpan()[non_control_count]);
+      }
+      ++non_control_count;
+    }
+  }
+  EXPECT_EQ(text_buf.GetLength(), non_control_count);
+  const auto span = text_buf.GetWideSpan().subspan(text_start);
+  return std::wstring(span.begin(), span.end());
+}
+
+}  // namespace
+
+TEST(CPDFTextPageBidiOrderTest,
+     StripSpaceBeforePunct_RemovesTrailingDotCommaColon) {
+  // Trailing `.`, `،`, `:` after Arabic words (stream and generated spaces).
+  EXPECT_EQ(L"\u0627\u0644\u062A\u0648\u0646\u0633\u064A.",
+            RunStripTrailingPunct(
+                L"\u0627\u0644\u062A\u0648\u0646\u0633\u064A .", false));
+  EXPECT_EQ(L"\u0627\u0644\u062A\u0648\u0646\u0633\u064A.",
+            RunStripTrailingPunct(
+                L"\u0627\u0644\u062A\u0648\u0646\u0633\u064A .", true, true));
+  EXPECT_EQ(L"\u0648\u0628\u0639\u062F\u060C",
+            RunStripTrailingPunct(L"\u0648\u0628\u0639\u062F \u060C"));
+  EXPECT_EQ(L"\u0627\u0644\u062A\u0645\u0646\u064A\u0627\u062A\u060C\u060C",
+            RunStripTrailingPunct(
+                L"\u0627\u0644\u062A\u0645\u0646\u064A\u0627\u062A \u060C\u060C"));
+  EXPECT_EQ(L"\u0645\u0627 \u064A\u0644\u064A:",
+            RunStripTrailingPunct(L"\u0645\u0627 \u064A\u0644\u064A :"));
+  // Mid-line sentence period and mid-line non-leader colon.
+  EXPECT_EQ(
+      L"\u0627\u0644\u062D\u0631\u064A\u0641. \u0648\u064A\u0648\u0636\u0639",
+      RunStripTrailingPunct(
+          L"\u0627\u0644\u062D\u0631\u064A\u0641 . "
+          L"\u0648\u064A\u0648\u0636\u0639"));
+  EXPECT_EQ(L"\u0627\u0644\u0645\u0648\u0636\u0648\u0639: \u0642\u0631\u0627\u0631",
+            RunStripTrailingPunct(
+                L"\u0627\u0644\u0645\u0648\u0636\u0648\u0639 : "
+                L"\u0642\u0631\u0627\u0631"));
+  // Closing bracket/quote before trailing `.`, and Latin trailing `.` / `:`.
+  EXPECT_EQ(L"(\u0627\u0644\u062A\u0645\u0648\u064A\u0644).",
+            RunStripTrailingPunct(L"(\u0627\u0644\u062A\u0645\u0648\u064A\u0644) ."));
+  EXPECT_EQ(L"Hello world.", RunStripTrailingPunct(L"Hello world ."));
+  EXPECT_EQ(L"Summary:", RunStripTrailingPunct(L"Summary :"));
+}
+
+TEST(CPDFTextPageBidiOrderTest,
+     StripSpaceBeforePunct_PreservesLeadersBracketsAndCode) {
+  // Intentional label/leader patterns stay intact.
+  const std::wstring dotted_leader =
+      L"\u0627\u0644\u0648\u0644\u0627\u064A\u0629 : ............";
+  EXPECT_EQ(dotted_leader, RunStripTrailingPunct(dotted_leader));
+  const std::wstring spaced_leader =
+      L"\u0627\u0644\u0625\u0634\u0627\u0631\u0629 : . . . .";
+  EXPECT_EQ(spaced_leader, RunStripTrailingPunct(spaced_leader));
+  const std::wstring underscore_leader =
+      L"\u0627\u0644\u0627\u0633\u0645 : ____";
+  EXPECT_EQ(underscore_leader, RunStripTrailingPunct(underscore_leader));
+  // Opening brackets are never pulled into punctuation.
+  EXPECT_EQ(L"( .", RunStripTrailingPunct(L"( ."));
+  EXPECT_EQ(L"[ :", RunStripTrailingPunct(L"[ :"));
+  EXPECT_EQ(L"\u00AB \u060C", RunStripTrailingPunct(L"\u00AB \u060C"));
+  // Ellipses, scope operators, paths/extensions, decimals, and prefix colons.
+  EXPECT_EQ(L"word ...", RunStripTrailingPunct(L"word ..."));
+  EXPECT_EQ(L"CPDF_TextPage : : Init()",
+            RunStripTrailingPunct(L"CPDF_TextPage : : Init()"));
+  EXPECT_EQ(L"run ./tool", RunStripTrailingPunct(L"run ./tool"));
+  EXPECT_EQ(L"running . / extract",
+            RunStripTrailingPunct(L"running . / extract"));
+  EXPECT_EQ(L"file . cpp", RunStripTrailingPunct(L"file . cpp"));
+  EXPECT_EQ(L"2 . 78", RunStripTrailingPunct(L"2 . 78"));
+  EXPECT_EQ(L"Step :Stage", RunStripTrailingPunct(L"Step :Stage"));
+}
+
+// LEG-018: Visual gap spacing must never split a UTF-16 surrogate pair or
+// detach an emoji variation selector.
+TEST(CPDFTextPageBidiOrderTest,
+     PairGapSpace_NeverSplitsSurrogatePairOrVariationSelector) {
+  using cpdf_textpage_bidi_order::ShouldInsertVisualGapSpaceForPair;
+  EXPECT_FALSE(ShouldInsertVisualGapSpaceForPair(0xD83D, 0xDE00, 10.0f, 12.0f,
+                                                 12.0f, true));
+  EXPECT_FALSE(ShouldInsertVisualGapSpaceForPair(0xD83D, 0xDCC4, 10.0f, 12.0f,
+                                                 12.0f, false));
+  EXPECT_FALSE(ShouldInsertVisualGapSpaceForPair(0x2696, 0xFE0F, 10.0f, 12.0f,
+                                                 12.0f, true));
+}
+
+TEST(CPDFTextPageBidiOrderTest, Leg047MedialAlefMaksuraBecomesYeh) {
+  using cpdf_textpage_bidi_order::NormalizeExtractedLineText;
+  EXPECT_EQ(WideString(L"\u0627\u0644\u0648\u0637\u0646\u064A\u0629"),
+            NormalizeExtractedLineText(
+                WideString(L"\u0627\u0644\u0648\u0637\u0646\u0649\u0629")));
+  EXPECT_EQ(WideString(L"\u064A\u062C\u0628"),
+            NormalizeExtractedLineText(WideString(L"\u0649\u062C\u0628")));
+  EXPECT_EQ(WideString(L"\u0627\u0644\u062A\u0627\u0631\u064A\u062E"),
+            NormalizeExtractedLineText(
+                WideString(L"\u0627\u0644\u062A\u0627\u0631\u0649\u062E")));
+  EXPECT_EQ(WideString(L"\u0639\u0644\u0649"),
+            NormalizeExtractedLineText(WideString(L"\u0639\u0644\u0649")));
+  EXPECT_EQ(WideString(L"\u0625\u0644\u0649"),
+            NormalizeExtractedLineText(WideString(L"\u0625\u0644\u0649")));
+  EXPECT_EQ(WideString(L"\u062D\u062A\u0649"),
+            NormalizeExtractedLineText(WideString(L"\u062D\u062A\u0649")));
+  EXPECT_EQ(WideString(L"\u0623\u062E\u0631\u0649"),
+            NormalizeExtractedLineText(WideString(L"\u0623\u062E\u0631\u0649")));
+  EXPECT_EQ(WideString(L"\u0644\u0625\u0650\u0649"),
+            NormalizeExtractedLineText(WideString(L"\u0644\u0625\u0650\u0649")));
+  EXPECT_EQ(WideString(L"\u064A\u062C\u0628"),
+            NormalizeExtractedLineText(WideString(L"\u06CC\u062C\u0628")));
+  EXPECT_EQ(WideString(L"\u0627\u0644\u0648\u0637\u0646\u064A\u0629"),
+            NormalizeExtractedLineText(
+                WideString(L"\u0627\u0644\u0648\u0637\u0646\u06CC\u0629")));
+  EXPECT_EQ(WideString(L"\u0627\u0644\u0647\u062F\u0641"),
+            NormalizeExtractedLineText(
+                WideString(L"\u0627\u0644\u06BE\u062F\u0641")));
+  EXPECT_EQ(WideString(L"\u0627\u0644\u0645\u0633\u0627\u0647\u0645\u0629"),
+            NormalizeExtractedLineText(
+                WideString(L"\u0627\u0644\u0645\u0633\u0627\u06BE\u0645\u0629")));
+  EXPECT_EQ(WideString(L"\u0644\u0647"),
+            NormalizeExtractedLineText(WideString(L"\u0644\u06BE")));
+}
+
+TEST(CPDFTextPageBidiOrderTest, FormLeadersAndPageBannersAreRemoved) {
+  using cpdf_textpage_bidi_order::NormalizeExtractedLineText;
+  EXPECT_EQ(WideString(L"\u0645\u062f\u0631\u0633\u0629"),
+            NormalizeExtractedLineText(
+                WideString(L"\u0645\u062f\u0631\u0633\u0629 ..... ... ... ...")));
+  EXPECT_EQ(WideString(L"word ..."),
+            NormalizeExtractedLineText(WideString(L"word ...")));
+  EXPECT_EQ(WideString(L"2.78"),
+            NormalizeExtractedLineText(WideString(L"2.78")));
+  EXPECT_TRUE(
+      NormalizeExtractedLineText(WideString(L"| P a g e 1")).IsEmpty());
+  EXPECT_TRUE(
+      NormalizeExtractedLineText(WideString(L"......1......")).IsEmpty());
+  EXPECT_TRUE(
+      NormalizeExtractedLineText(WideString(L"----------")).IsEmpty());
+}
+
+TEST(CPDFTextPageBidiOrderTest, HyphenatedReferenceAndEnglishWordSpaces) {
+  using cpdf_textpage_bidi_order::NormalizeExtractedLineText;
+  EXPECT_EQ(WideString(L"(3-1)"),
+            NormalizeExtractedLineText(WideString(L"(-3 1)")));
+  EXPECT_EQ(WideString(L"Bank: Any"),
+            NormalizeExtractedLineText(WideString(L"Bank:Any")));
+  EXPECT_EQ(WideString(L"General Assembly Meeting"),
+            NormalizeExtractedLineText(WideString(L"GeneralAssemblyMeeting")));
+  EXPECT_EQ(WideString(L"Central Bank Powers"),
+            NormalizeExtractedLineText(WideString(L"Central BankPowers")));
+  EXPECT_EQ(WideString(L"2. Central"),
+            NormalizeExtractedLineText(WideString(L"2.Central")));
+  EXPECT_EQ(WideString(L"(14) of"),
+            NormalizeExtractedLineText(WideString(L"(14)of")));
+  EXPECT_EQ(WideString(L"2018 regarding"),
+            NormalizeExtractedLineText(WideString(L"2018regarding")));
+  EXPECT_EQ(WideString(L"45j"),
+            NormalizeExtractedLineText(WideString(L"45j")));
+  EXPECT_EQ(WideString(L"S.N."),
+            NormalizeExtractedLineText(WideString(L"S.N.")));
+  EXPECT_EQ(WideString(L"(CD)"),
+            NormalizeExtractedLineText(WideString(L"(CD(")));
+  EXPECT_EQ(WideString(L"(Mainframe)"),
+            NormalizeExtractedLineText(WideString(L"(Mainframe )")));
+  EXPECT_EQ(WideString(L"(1)"),
+            NormalizeExtractedLineText(WideString(L") 1 ()")));
+  EXPECT_EQ(WideString(L")11 + 12 + 13("),
+            NormalizeExtractedLineText(WideString(L")11 + 12 + 13(")));
+  EXPECT_EQ(WideString(L"131211)11 + 12 + 13("),
+            NormalizeExtractedLineText(WideString(L"131211)11 + 12 + 13(")));
+  EXPECT_EQ(WideString(L"131211 )11 + 12 + 13("),
+            NormalizeExtractedLineText(WideString(L"131211 )11 + 12 + 13(")));
+  EXPECT_EQ(WideString(L"\u0631\u0642\u0645 "),
+            NormalizeExtractedLineText(WideString(L"\u0631\u0642\u0645 ")));
+  EXPECT_EQ(WideString(L")CD"),
+            NormalizeExtractedLineText(WideString(L")CD")));
+  EXPECT_EQ(WideString(L")5 + 6 + 7 + 8("),
+            NormalizeExtractedLineText(WideString(L")5 + 6 + 7 + 8(")));
+  EXPECT_EQ(WideString(L"\u0648\u0641\u0642\u064b\u0627 \u0644\u0644\u0648\u0636\u0639 \u0641\u064a / /"),
+            NormalizeExtractedLineText(WideString(
+                L"\u0648\u0641\u0642\u064b\u0627 \u0644\u0644\u0648\u0636\u0639 \u0641\u064a / /")));
+}
+

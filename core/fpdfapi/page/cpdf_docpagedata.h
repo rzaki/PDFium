@@ -111,6 +111,7 @@ class CPDF_DocPageData final : public CPDF_Document::PageDataIface,
       std::set<const CPDF_Object*>* pVisitedInternal);
 
   size_t CalculateEncodingDict(FX_Charset charset, CPDF_Dictionary* pBaseDict);
+  RetainPtr<CPDF_Font> AddArabicCompositeFont(CFX_Font* font);
   RetainPtr<CPDF_Dictionary> ProcessbCJK(
       RetainPtr<CPDF_Dictionary> pBaseDict,
       FX_Charset charset,

@@ -547,6 +547,8 @@ set(FPDFDOC_SOURCES
     core/fpdfdoc/cpdf_annotlist.h
     core/fpdfdoc/cpdf_apsettings.cpp
     core/fpdfdoc/cpdf_apsettings.h
+    core/fpdfdoc/cpdf_arabic_shaping.cpp
+    core/fpdfdoc/cpdf_arabic_shaping.h
     core/fpdfdoc/cpdf_bafontmap.cpp
     core/fpdfdoc/cpdf_bafontmap.h
     core/fpdfdoc/cpdf_bookmark.cpp
@@ -611,6 +613,12 @@ set(FPDFDOC_SOURCES
 set(FPDFTEXT_SOURCES
     core/fpdftext/cpdf_linkextract.cpp
     core/fpdftext/cpdf_linkextract.h
+    core/fpdftext/cpdf_markdown_builder.cpp
+    core/fpdftext/cpdf_markdown_builder.h
+    core/fpdftext/cpdf_markdown_prose.cpp
+    core/fpdftext/cpdf_markdown_prose.h
+    core/fpdftext/cpdf_markdown_table.cpp
+    core/fpdftext/cpdf_markdown_table.h
     core/fpdftext/cpdf_textpage.cpp
     core/fpdftext/cpdf_textpage.h
     core/fpdftext/cpdf_textpage_bidi_order.cpp
@@ -1302,14 +1310,22 @@ if(PDFIUM_BUILD_FPDFTEXT_UNITTESTS)
 
   add_executable(fpdftext_unittests
     samples/fpdftext_unittests_main.cpp
+    core/fpdfdoc/cpdf_arabic_forms_unittest.cpp
+    core/fpdftext/cpdf_markdown_builder_unittest.cpp
     core/fpdftext/cpdf_textpage_bidi_order_unittest.cpp
     core/fpdftext/cpdf_textpage_columns_unittest.cpp
     core/fpdftext/cpdf_textpage_alef_shadda_unittest.cpp
+    core/fpdftext/cpdf_textpage_layer_unittest.cpp
     core/fpdftext/cpdf_textpage_arabic_char_unittest.cpp
     core/fpdftext/cpdf_textpage_diacritic_anchor_unittest.cpp
     core/fpdftext/cpdf_textpage_table_frame_unittest.cpp
+    core/fpdftext/font_decoder/font_decoder_cascade_unittest.cpp
     core/fpdftext/font_decoder/font_decoder_conflict_unittest.cpp
+    core/fpdftext/font_decoder/font_decoder_tier1_unittest.cpp
     core/fpdftext/font_decoder/font_decoder_tier2_unittest.cpp
+    core/fpdftext/font_decoder/font_decoder_tier3_unittest.cpp
+    core/fpdftext/font_decoder/font_decoder_tier4_unittest.cpp
+    core/fpdftext/font_decoder/font_store_unittest.cpp
     core/fxcrt/string_test_support.cpp
   )
   target_compile_definitions(fpdftext_unittests PRIVATE
@@ -1337,6 +1353,16 @@ if(PDFIUM_BUILD_FPDFTEXT_UNITTESTS)
       user32.lib
     )
   endif()
+  # LEG-029: the decoder tests include PDFium's forwarding header
+  # "testing/gtest/include/gtest/gtest.h", which points into
+  # third_party/googletest (not checked out here). Shadow it with a header that
+  # forwards to the FetchContent googletest, searched before the source root.
+  set(_PDFIUM_GTEST_SHIM_DIR "${CMAKE_CURRENT_BINARY_DIR}/gtest_shim")
+  file(WRITE "${_PDFIUM_GTEST_SHIM_DIR}/testing/gtest/include/gtest/gtest.h"
+       "#include <gtest/gtest.h>\n")
+  target_include_directories(fpdftext_unittests BEFORE PRIVATE
+    ${_PDFIUM_GTEST_SHIM_DIR}
+  )
   target_include_directories(fpdftext_unittests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
   )

@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <bit>
 #include <cstdlib>
+#include <queue>
+#include <utility>
 
 #include "core/fxcrt/fx_coordinates.h"
 #include "core/fxge/cfx_path.h"
@@ -125,8 +127,216 @@ bool IsAsciiDigit(wchar_t ch) {
   return ch >= L'0' && ch <= L'9';
 }
 
+bool IsEasternArabicIndicDigit(wchar_t ch) {
+  return ch >= 0x0660 && ch <= 0x0669;
+}
+
 bool IsArabicLetterCodepoint(wchar_t ch) {
   return ch >= 0x0621 && ch <= 0x064A;
+}
+
+wchar_t DotlessLetterFamily(wchar_t ch) {
+  switch (ch) {
+    // Tooth shapes: ba, ta, tha, nun, ya, alef maksura, ya with hamza.
+    case 0x0628:
+    case 0x062A:
+    case 0x062B:
+    case 0x0646:
+    case 0x064A:
+    case 0x0649:
+      return 0x0628;
+    // Jim, ha, kha.
+    case 0x062C:
+    case 0x062D:
+    case 0x062E:
+      return 0x062D;
+    case 0x062F:
+    case 0x0630:
+      return 0x062F;
+    case 0x0631:
+    case 0x0632:
+      return 0x0631;
+    case 0x0633:
+    case 0x0634:
+      return 0x0633;
+    case 0x0635:
+    case 0x0636:
+      return 0x0635;
+    case 0x0637:
+    case 0x0638:
+      return 0x0637;
+    case 0x0639:
+    case 0x063A:
+      return 0x0639;
+    case 0x0641:
+    case 0x0642:
+      return 0x0641;
+    case 0x0647:
+    case 0x0629:
+      return 0x0647;
+    // Alef and waw with hamza are left out: a hamza is large enough for the
+    // raster to see.
+    default:
+      return 0;
+  }
+}
+
+std::optional<OutlineDots> ExpectedLetterDots(wchar_t letter) {
+  switch (letter) {
+    case 0x0628:  // ba
+    case 0x062C:  // jim
+      return OutlineDots{0, 1};
+    case 0x062A:  // ta
+    case 0x0642:  // qaf
+    case 0x0629:  // ta marbuta
+      return OutlineDots{2, 0};
+    case 0x062B:  // tha
+    case 0x0634:  // shin
+      return OutlineDots{3, 0};
+    case 0x0646:  // nun
+    case 0x062E:  // kha
+    case 0x0630:  // dhal
+    case 0x0632:  // zay
+    case 0x0636:  // dad
+    case 0x0638:  // zah
+    case 0x063A:  // ghayn
+    case 0x0641:  // fa
+      return OutlineDots{1, 0};
+    case 0x064A:  // ya
+      return OutlineDots{0, 2};
+    case 0x0649:  // alef maksura
+    case 0x062D:  // ha
+    case 0x062F:  // dal
+    case 0x0631:  // ra
+    case 0x0633:  // sin
+    case 0x0635:  // sad
+    case 0x0637:  // tah
+    case 0x0639:  // ain
+    case 0x0647:  // heh
+      return OutlineDots{0, 0};
+    default:
+      return std::nullopt;
+  }
+}
+
+std::optional<wchar_t> LetterInFamilyWithDots(wchar_t member,
+                                              const OutlineDots& dots) {
+  const wchar_t family = DotlessLetterFamily(member);
+  if (family == 0) {
+    return std::nullopt;
+  }
+  std::optional<wchar_t> found;
+  for (wchar_t letter = 0x0621; letter <= 0x064A; ++letter) {
+    if (DotlessLetterFamily(letter) != family) {
+      continue;
+    }
+    const std::optional<OutlineDots> expected = ExpectedLetterDots(letter);
+    if (!expected || expected->above != dots.above ||
+        expected->below != dots.below) {
+      continue;
+    }
+    if (found) {
+      return std::nullopt;  // Ambiguous.
+    }
+    found = letter;
+  }
+  return found;
+}
+
+std::optional<OutlineDots> CountOutlineDots(const CFX_Path& path) {
+  // A dot is a solid contour much smaller than the letter body. Two dots are
+  // often drawn as one contour about twice as wide as it is tall. A counter
+  // (the hole of fa, qaf or heh) is also small, but it winds against the body.
+  constexpr float kMaxDotSide = 0.16f;
+  constexpr float kMaxDotGroupSide = 0.34f;
+  constexpr float kMaxDotAreaRatio = 0.5f;
+  constexpr float kPairAspect = 1.5f;
+  constexpr float kTripleAspect = 2.5f;
+
+  struct Contour {
+    CFX_FloatRect box;
+    float signed_area = 0.0f;
+  };
+  const std::vector<CFX_Path::Point>& points = path.GetPoints();
+  std::vector<Contour> contours;
+  std::vector<CFX_PointF> current;
+  const auto finish = [&]() {
+    if (current.empty()) {
+      return;
+    }
+    Contour contour;
+    contour.box = CFX_FloatRect(current[0].x, current[0].y, current[0].x,
+                                current[0].y);
+    float twice_area = 0.0f;
+    for (size_t i = 0; i < current.size(); ++i) {
+      const CFX_PointF& a = current[i];
+      const CFX_PointF& b = current[(i + 1) % current.size()];
+      contour.box.UpdateRect(a);
+      twice_area += a.x * b.y - b.x * a.y;
+    }
+    contour.signed_area = twice_area / 2.0f;
+    contours.push_back(contour);
+    current.clear();
+  };
+  for (const CFX_Path::Point& point : points) {
+    if (point.type_ == CFX_Path::Point::Type::kMove) {
+      finish();
+    }
+    current.push_back(point.point_);
+  }
+  finish();
+  if (contours.empty()) {
+    return std::nullopt;
+  }
+
+  size_t body = 0;
+  float body_area = 0.0f;
+  for (size_t i = 0; i < contours.size(); ++i) {
+    const float area = contours[i].box.Width() * contours[i].box.Height();
+    if (area > body_area) {
+      body_area = area;
+      body = i;
+    }
+  }
+  if (body_area <= 0.0f) {
+    return std::nullopt;
+  }
+
+  OutlineDots dots;
+  const float body_center_y =
+      (contours[body].box.bottom + contours[body].box.top) / 2.0f;
+  const bool body_positive = contours[body].signed_area >= 0.0f;
+  for (size_t i = 0; i < contours.size(); ++i) {
+    if (i == body) {
+      continue;
+    }
+    const Contour& contour = contours[i];
+    if ((contour.signed_area >= 0.0f) != body_positive) {
+      continue;  // A counter, not a dot.
+    }
+    const float width = contour.box.Width();
+    const float height = contour.box.Height();
+    const float small_side = std::min(width, height);
+    const float large_side = std::max(width, height);
+    if (small_side <= 0.0f || small_side > kMaxDotSide ||
+        large_side > kMaxDotGroupSide ||
+        width * height > kMaxDotAreaRatio * body_area) {
+      continue;
+    }
+    const float aspect = large_side / small_side;
+    const int count = aspect >= kTripleAspect ? 3 : aspect >= kPairAspect ? 2 : 1;
+    if ((contour.box.bottom + contour.box.top) / 2.0f > body_center_y) {
+      dots.above += count;
+    } else {
+      dots.below += count;
+    }
+  }
+  return dots;
+}
+
+bool AreDotVariants(wchar_t a, wchar_t b) {
+  const wchar_t family = DotlessLetterFamily(a);
+  return a != b && family != 0 && family == DotlessLetterFamily(b);
 }
 
 std::optional<WideString> DecomposeLamAlef(wchar_t ligature) {
@@ -160,7 +370,8 @@ std::optional<WideString> DecomposeLamAlef(wchar_t ligature) {
 std::optional<wchar_t> IndexedCharacterForCodepoint(uint32_t codepoint) {
   if (codepoint <= 0xFFFF) {
     const wchar_t ch = static_cast<wchar_t>(codepoint);
-    if (IsAsciiDigit(ch) || IsArabicLetterCodepoint(ch)) {
+    if (IsAsciiDigit(ch) || IsEasternArabicIndicDigit(ch) ||
+        IsArabicLetterCodepoint(ch)) {
       return ch;
     }
   }
@@ -327,7 +538,8 @@ void OutlineSignatureIndex::AddRaster(const GlyphRaster& raster,
 }
 
 std::optional<wchar_t> OutlineSignatureIndex::LookupNearest(
-    const GlyphRaster& raster) const {
+    const GlyphRaster& raster,
+    int* distance_out) const {
   if (raster.IsEmpty() || rasters_.empty()) {
     return std::nullopt;
   }
@@ -355,6 +567,9 @@ std::optional<wchar_t> OutlineSignatureIndex::LookupNearest(
   if (second_character != 0 && second_character != best_character &&
       second_distance < best_distance + kRasterMargin) {
     return std::nullopt;
+  }
+  if (distance_out) {
+    *distance_out = best_distance;
   }
   return best_character;
 }
@@ -516,6 +731,239 @@ bool IsPreMirroredBracket(wchar_t ch, BracketShape drawn, bool x_flipped) {
                                             : BracketShape::kOpening;
   }
   return drawn != *standard;
+}
+
+namespace {
+
+std::optional<uint16_t> ReadBeU16(pdfium::span<const uint8_t> data,
+                                  size_t offset) {
+  if (offset + 2 > data.size()) {
+    return std::nullopt;
+  }
+  return static_cast<uint16_t>((static_cast<uint16_t>(data[offset]) << 8) |
+                               data[offset + 1]);
+}
+
+std::optional<int16_t> ReadBeS16(pdfium::span<const uint8_t> data,
+                                 size_t offset) {
+  const std::optional<uint16_t> raw = ReadBeU16(data, offset);
+  if (!raw.has_value()) {
+    return std::nullopt;
+  }
+  return static_cast<int16_t>(*raw);
+}
+
+std::optional<uint32_t> ReadBeU32(pdfium::span<const uint8_t> data,
+                                  size_t offset) {
+  if (offset + 4 > data.size()) {
+    return std::nullopt;
+  }
+  return (static_cast<uint32_t>(data[offset]) << 24) |
+         (static_cast<uint32_t>(data[offset + 1]) << 16) |
+         (static_cast<uint32_t>(data[offset + 2]) << 8) |
+         static_cast<uint32_t>(data[offset + 3]);
+}
+
+std::vector<uint16_t> ReadGsubCoverage(pdfium::span<const uint8_t> data,
+                                       size_t offset) {
+  constexpr size_t kMaxCoverageGlyphs = 65536;
+  std::vector<uint16_t> glyphs;
+  const std::optional<uint16_t> format = ReadBeU16(data, offset);
+  const std::optional<uint16_t> count = ReadBeU16(data, offset + 2);
+  if (!format.has_value() || !count.has_value()) {
+    return glyphs;
+  }
+  if (*format == 1) {
+    glyphs.reserve(*count);
+    for (uint16_t i = 0; i < *count; ++i) {
+      const std::optional<uint16_t> gid =
+          ReadBeU16(data, offset + 4 + static_cast<size_t>(i) * 2);
+      if (!gid.has_value()) {
+        return {};
+      }
+      glyphs.push_back(*gid);
+    }
+    return glyphs;
+  }
+  if (*format == 2) {
+    for (uint16_t i = 0; i < *count; ++i) {
+      const size_t rec = offset + 4 + static_cast<size_t>(i) * 6;
+      const std::optional<uint16_t> start = ReadBeU16(data, rec);
+      const std::optional<uint16_t> end = ReadBeU16(data, rec + 2);
+      if (!start.has_value() || !end.has_value() || *start > *end) {
+        return {};
+      }
+      const size_t span_len = static_cast<size_t>(*end - *start) + 1;
+      if (glyphs.size() + span_len > kMaxCoverageGlyphs) {
+        return {};
+      }
+      for (uint32_t g = *start; g <= *end; ++g) {
+        glyphs.push_back(static_cast<uint16_t>(g));
+      }
+    }
+    return glyphs;
+  }
+  return glyphs;
+}
+
+}  // namespace
+
+std::unordered_map<uint16_t, wchar_t> DeriveGsubSingleLetterGids(
+    pdfium::span<const uint8_t> gsub_data,
+    const std::unordered_map<uint16_t, wchar_t>& seed_gids) {
+  if (gsub_data.size() < 10 || seed_gids.empty()) {
+    return seed_gids;
+  }
+
+  const std::optional<uint16_t> lookup_list_off = ReadBeU16(gsub_data, 8);
+  if (!lookup_list_off.has_value()) {
+    return seed_gids;
+  }
+  const size_t ll = *lookup_list_off;
+  const std::optional<uint16_t> lookup_count = ReadBeU16(gsub_data, ll);
+  if (!lookup_count.has_value()) {
+    return seed_gids;
+  }
+
+  std::unordered_map<uint16_t, std::vector<uint16_t>> edges;
+  for (uint16_t li = 0; li < *lookup_count; ++li) {
+    const std::optional<uint16_t> rel_lo =
+        ReadBeU16(gsub_data, ll + 2 + static_cast<size_t>(li) * 2);
+    if (!rel_lo.has_value()) {
+      continue;
+    }
+    const size_t lo = ll + *rel_lo;
+    const std::optional<uint16_t> lookup_type = ReadBeU16(gsub_data, lo);
+    const std::optional<uint16_t> subtable_count = ReadBeU16(gsub_data, lo + 4);
+    if (!lookup_type.has_value() || !subtable_count.has_value()) {
+      continue;
+    }
+
+    for (uint16_t si = 0; si < *subtable_count; ++si) {
+      const std::optional<uint16_t> rel_so =
+          ReadBeU16(gsub_data, lo + 6 + static_cast<size_t>(si) * 2);
+      if (!rel_so.has_value()) {
+        continue;
+      }
+      size_t so = lo + *rel_so;
+      uint16_t lt = *lookup_type;
+      if (lt == 7) {  // ExtensionSubst
+        const std::optional<uint16_t> ext_fmt = ReadBeU16(gsub_data, so);
+        const std::optional<uint16_t> ext_type = ReadBeU16(gsub_data, so + 2);
+        const std::optional<uint32_t> ext_off = ReadBeU32(gsub_data, so + 4);
+        if (!ext_fmt.has_value() || *ext_fmt != 1 || !ext_type.has_value() ||
+            !ext_off.has_value() || *ext_off > gsub_data.size() - so) {
+          continue;
+        }
+        lt = *ext_type;
+        so += *ext_off;
+      }
+
+      if (lt == 1) {  // SingleSubst
+        const std::optional<uint16_t> fmt = ReadBeU16(gsub_data, so);
+        const std::optional<uint16_t> cov_off = ReadBeU16(gsub_data, so + 2);
+        if (!fmt.has_value() || !cov_off.has_value()) {
+          continue;
+        }
+        const std::vector<uint16_t> cov =
+            ReadGsubCoverage(gsub_data, so + *cov_off);
+        if (*fmt == 1) {
+          const std::optional<int16_t> delta = ReadBeS16(gsub_data, so + 4);
+          if (!delta.has_value()) {
+            continue;
+          }
+          for (uint16_t g : cov) {
+            edges[g].push_back(static_cast<uint16_t>(g + *delta));
+          }
+        } else if (*fmt == 2) {
+          const std::optional<uint16_t> glyph_count =
+              ReadBeU16(gsub_data, so + 4);
+          if (!glyph_count.has_value()) {
+            continue;
+          }
+          const size_t n =
+              std::min(cov.size(), static_cast<size_t>(*glyph_count));
+          for (size_t i = 0; i < n; ++i) {
+            const std::optional<uint16_t> dst =
+                ReadBeU16(gsub_data, so + 6 + i * 2);
+            if (dst.has_value()) {
+              edges[cov[i]].push_back(*dst);
+            }
+          }
+        }
+      } else if (lt == 3) {  // AlternateSubst
+        const std::optional<uint16_t> fmt = ReadBeU16(gsub_data, so);
+        const std::optional<uint16_t> cov_off = ReadBeU16(gsub_data, so + 2);
+        const std::optional<uint16_t> alt_count = ReadBeU16(gsub_data, so + 4);
+        if (!fmt.has_value() || *fmt != 1 || !cov_off.has_value() ||
+            !alt_count.has_value()) {
+          continue;
+        }
+        const std::vector<uint16_t> cov =
+            ReadGsubCoverage(gsub_data, so + *cov_off);
+        const size_t n = std::min(cov.size(), static_cast<size_t>(*alt_count));
+        for (size_t i = 0; i < n; ++i) {
+          const std::optional<uint16_t> rel_ao =
+              ReadBeU16(gsub_data, so + 6 + i * 2);
+          if (!rel_ao.has_value()) {
+            continue;
+          }
+          const size_t ao = so + *rel_ao;
+          const std::optional<uint16_t> gcnt = ReadBeU16(gsub_data, ao);
+          if (!gcnt.has_value()) {
+            continue;
+          }
+          for (uint16_t j = 0; j < *gcnt; ++j) {
+            const std::optional<uint16_t> alt =
+                ReadBeU16(gsub_data, ao + 2 + static_cast<size_t>(j) * 2);
+            if (alt.has_value()) {
+              edges[cov[i]].push_back(*alt);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  constexpr wchar_t kAmbiguous = 0xFFFF;
+  std::unordered_map<uint16_t, wchar_t> resolved;
+  std::queue<std::pair<uint16_t, wchar_t>> queue;
+  for (const auto& entry : seed_gids) {
+    if (entry.first == 0 || entry.second == 0) {
+      continue;
+    }
+    resolved[entry.first] = entry.second;
+    queue.push(entry);
+  }
+  while (!queue.empty()) {
+    const auto [gid, ch] = queue.front();
+    queue.pop();
+    const auto it = edges.find(gid);
+    if (it == edges.end()) {
+      continue;
+    }
+    for (uint16_t next : it->second) {
+      if (next == 0) {
+        continue;
+      }
+      const auto rit = resolved.find(next);
+      if (rit == resolved.end()) {
+        resolved[next] = ch;
+        queue.emplace(next, ch);
+      } else if (rit->second != ch && rit->second != kAmbiguous) {
+        rit->second = kAmbiguous;
+        queue.emplace(next, kAmbiguous);
+      }
+    }
+  }
+
+  std::unordered_map<uint16_t, wchar_t> unique;
+  for (const auto& entry : resolved) {
+    if (entry.second != 0 && entry.second != kAmbiguous) {
+      unique.emplace(entry.first, entry.second);
+    }
+  }
+  return unique;
 }
 
 }  // namespace pdfium_font_decoder

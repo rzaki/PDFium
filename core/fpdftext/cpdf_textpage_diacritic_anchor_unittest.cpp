@@ -25,10 +25,11 @@ CharInfo MakeChar(wchar_t ch,
                   float x,
                   float y = 100.0f,
                   float width = 10.0f,
-                  float height = 12.0f) {
+                  float height = 12.0f,
+                  uint32_t char_code = 0) {
   CFX_FloatRect box(x, y, x + width, y + height);
   CFX_PointF origin(x, y);
-  return CharInfo(CPDF_TextPage::CharType::kNormal, 0, ch, origin, box,
+  return CharInfo(CPDF_TextPage::CharType::kNormal, char_code, ch, origin, box,
                   CFX_Matrix(), nullptr);
 }
 
@@ -37,8 +38,9 @@ void AppendChar(std::deque<CharInfo>& char_list,
                 wchar_t ch,
                 float x,
                 float y = 100.0f,
-                float width = 10.0f) {
-  char_list.push_back(MakeChar(ch, x, y, width));
+                float width = 10.0f,
+                uint32_t char_code = 0) {
+  char_list.push_back(MakeChar(ch, x, y, width, 12.0f, char_code));
   text_buf.AppendChar(ch);
 }
 
@@ -580,6 +582,42 @@ TEST(CPDFTextPageDiacriticAnchorTest, RtlWrap_RejectsTableBoundary) {
   EXPECT_FALSE(RtlWrapGateAtDy(2.88f, true, true));
 }
 
+TEST(CPDFTextPageDiacriticAnchorTest,
+     BaseAfterStandaloneDiacriticSuppressesSameLineBreak) {
+  // Mirrors Kuwait page 2 ("إلحاقاً", "واضحاً", "تحديداً"): a standalone
+  // fathatan U+064B sits ~3.85 pt above its base alef U+0627 (or teh marbuta
+  // U+0629) at nearly the same X coordinate.
+  const CharInfo mark = MakeChar(L'\u064B', 470.4f, 530.8f, 2.3f, 2.5f);
+  const wchar_t temp_line[] = {L'\u064B'};
+  const std::deque<CharInfo> temp_chars = {mark};
+  const CFX_Matrix display_matrix;  // identity (1:1 page/display scale)
+
+  const auto run_gate = [&](wchar_t incoming, float dx, float dy,
+                            bool table_boundary) {
+    const CFX_PointF incoming_pos(0.0f, -0.28f);
+    const CFX_PointF incoming_origin(mark.origin().x + dx,
+                                     mark.origin().y - dy);
+    const cpdf_textpage_diacritic_anchor::ArabicLayoutContext context(
+        incoming, nullptr, nullptr, incoming_pos, incoming_origin, &mark,
+        L'\u064B', pdfium::span<const wchar_t>(temp_line), temp_chars,
+        display_matrix, table_boundary);
+    return cpdf_textpage_diacritic_anchor::
+        ShouldSuppressLineBreakForArabicLineBreak(context);
+  };
+
+  // Same-line base alef and teh marbuta right under the fathatan -> suppress.
+  EXPECT_TRUE(run_gate(L'\u0627', 0.0f, 3.85f, false));
+  EXPECT_TRUE(run_gate(L'\u0629', -1.5f, 4.37f, false));
+  // Real next-line break (~18.6 pt below) -> must NOT suppress.
+  EXPECT_FALSE(run_gate(L'\u0627', 0.0f, 18.6f, false));
+  // Distant horizontal jump (different word/column) -> must NOT suppress.
+  EXPECT_FALSE(run_gate(L'\u0627', -60.0f, 3.85f, false));
+  // Crossing a table boundary -> must NOT suppress.
+  EXPECT_FALSE(run_gate(L'\u0627', 0.0f, 3.85f, true));
+  // Non-Arabic incoming punctuation -> must NOT suppress.
+  EXPECT_FALSE(run_gate(L'-', 0.0f, 3.85f, false));
+}
+
 TEST(CPDFTextPageDiacriticAnchorTest, RtlWrap_TableBoundaryDefaultsToFalse) {
   const CharInfo last_char = MakeChar(L'\u0642', 100.0f, 200.0f, 8.0f, 12.0f);
   const CFX_PointF incoming_pos(0.0f, 12.0f);
@@ -627,6 +665,33 @@ TEST(CPDFTextPageDiacriticAnchorTest, RtlWrap_StillSuppressesTightOffsets) {
   // Just under half a line height (5.18) is tight; at half it is not.
   EXPECT_TRUE(RtlWrapGateAtDy(5.0f, false, false, scale));
   EXPECT_FALSE(RtlWrapGateAtDy(5.2f, false, false, scale));
+}
+
+// LEG-052: a single Arabic letter a few points off the baseline, and only
+// about one em along the line, stays with its word. A row pitch still breaks,
+// and a table boundary still breaks.
+TEST(CPDFTextPageDiacriticAnchorTest, InlineDrift_KeepsShiftedArabicNeighbor) {
+  const CharInfo last_char = MakeChar(L'\u0645', 100.0f, 200.0f, 8.0f, 12.0f);
+  const wchar_t temp_line[] = {L'\u0645'};
+  const std::deque<CharInfo> temp_chars = {last_char};
+  const CFX_Matrix display_matrix;
+
+  const auto gate = [&](float dx, float dy, bool table_boundary) {
+    const CFX_PointF incoming_pos(dx, dy);
+    const CFX_PointF incoming_origin(last_char.origin().x + dx,
+                                     last_char.origin().y + dy);
+    const cpdf_textpage_diacritic_anchor::ArabicLayoutContext context(
+        L'\u0646', nullptr, nullptr, incoming_pos, incoming_origin, &last_char,
+        L'\u0645', pdfium::span<const wchar_t>(temp_line), temp_chars,
+        display_matrix, table_boundary);
+    return cpdf_textpage_diacritic_anchor::
+        ShouldSuppressLineBreakForArabicLineBreak(context);
+  };
+
+  EXPECT_TRUE(gate(8.0f, 3.0f, false));
+  EXPECT_TRUE(gate(-6.0f, 3.0f, false));
+  EXPECT_FALSE(gate(8.0f, 14.0f, false));
+  EXPECT_FALSE(gate(8.0f, 3.0f, true));
 }
 
 TEST(CPDFTextPageDiacriticAnchorTest, LamAlefHamza_SwapsWhenAlefLeftOfLam) {
@@ -983,6 +1048,122 @@ TEST(CPDFTextPageDiacriticAnchorTest, LamPlainAlefTie_LeavesArticleOrderAlone) {
   EXPECT_EQ(L"\u0627\u0644", GetText(text_buf));
 }
 
+// LEG-051: logical ligature scalars that share one box must be stored in
+// visual order so the RTL emit restores logical order, and neither scalar
+// is dropped.
+TEST(CPDFTextPageDiacriticAnchorTest, TiedArabicDigraph_ReversesLamMeem) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  const CFX_Matrix display_matrix;
+  AppendChar(char_list, text_buf, L'\u0644', 10.0f);  // Lam
+  AppendChar(char_list, text_buf, L'\u0645', 10.0f);  // Meem (tied)
+
+  cpdf_textpage_diacritic_anchor::NormalizeTiedArabicDigraphOrderOnLine(
+      char_list, text_buf, display_matrix);
+
+  EXPECT_EQ(L"\u0645\u0644", GetText(text_buf));
+  const pdfium::span<const wchar_t> text = text_buf.GetWideSpan();
+  const auto plan = cpdf_textpage_diacritic_anchor::BuildLineEmitPlan(
+      text, char_list, /*rtl_context=*/true);
+  WideString emitted;
+  for (const auto& step : plan) {
+    emitted += text[step.index];
+  }
+  EXPECT_EQ(L"\u0644\u0645", emitted);
+}
+
+TEST(CPDFTextPageDiacriticAnchorTest, TiedArabicDigraph_KeepsTrailingYehNoon) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  const CFX_Matrix display_matrix;
+  AppendChar(char_list, text_buf, L'\u064A', 10.0f);  // Yeh
+  AppendChar(char_list, text_buf, L'\u0646', 10.0f);  // Noon (tied)
+
+  cpdf_textpage_diacritic_anchor::NormalizeTiedArabicDigraphOrderOnLine(
+      char_list, text_buf, display_matrix);
+
+  EXPECT_EQ(L"\u0646\u064A", GetText(text_buf));
+  ASSERT_EQ(2u, char_list.size());
+  EXPECT_EQ(L'\u0646', char_list[0].unicode());
+  EXPECT_EQ(L'\u064A', char_list[1].unicode());
+}
+
+TEST(CPDFTextPageDiacriticAnchorTest, TiedArabicDigraph_LeavesDistinctBoxes) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  const CFX_Matrix display_matrix;
+  AppendChar(char_list, text_buf, L'\u0644', 10.0f);
+  AppendChar(char_list, text_buf, L'\u0645', 22.0f);
+
+  cpdf_textpage_diacritic_anchor::NormalizeTiedArabicDigraphOrderOnLine(
+      char_list, text_buf, display_matrix);
+
+  EXPECT_EQ(L"\u0644\u0645", GetText(text_buf));
+}
+
+TEST(CPDFTextPageDiacriticAnchorTest, TiedArabicDigraph_LeavesAlefLamVisualOrder) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  const CFX_Matrix display_matrix;
+  AppendChar(char_list, text_buf, L'\u0627', 10.0f);
+  AppendChar(char_list, text_buf, L'\u0644', 10.0f);
+
+  cpdf_textpage_diacritic_anchor::NormalizeTiedArabicDigraphOrderOnLine(
+      char_list, text_buf, display_matrix);
+
+  EXPECT_EQ(L"\u0627\u0644", GetText(text_buf));
+}
+
+TEST(CPDFTextPageDiacriticAnchorTest, TiedArabicDigraph_LeavesVisualJeemMeem) {
+  // Sultan CID 0x97 stores meem-jeem in visual order. The RTL emit reverses
+  // it; swapping here would emit جملة instead of مجلة.
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  const CFX_Matrix display_matrix;
+  AppendChar(char_list, text_buf, L'\u062C', 10.0f, 100.0f, 10.0f, 151);
+  AppendChar(char_list, text_buf, L'\u0645', 10.0f, 100.0f, 10.0f, 151);
+
+  cpdf_textpage_diacritic_anchor::NormalizeTiedArabicDigraphOrderOnLine(
+      char_list, text_buf, display_matrix);
+
+  EXPECT_EQ(L"\u062C\u0645", GetText(text_buf));
+}
+
+TEST(CPDFTextPageDiacriticAnchorTest, TiedArabicDigraph_LeavesDistinctCharCodes) {
+  // Overlapping boxes from two glyphs (مجلة) are not one ligature expansion.
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  const CFX_Matrix display_matrix;
+  AppendChar(char_list, text_buf, L'\u0645', 10.0f, 100.0f, 10.0f, 11);
+  AppendChar(char_list, text_buf, L'\u062C', 10.0f, 100.0f, 10.0f, 22);
+
+  cpdf_textpage_diacritic_anchor::NormalizeTiedArabicDigraphOrderOnLine(
+      char_list, text_buf, display_matrix);
+
+  EXPECT_EQ(L"\u0645\u062C", GetText(text_buf));
+}
+
+TEST(CPDFTextPageDiacriticAnchorTest, TiedArabicDigraph_LeavesDistinctOrigins) {
+  // Same ink box, but two pen positions: not one ligature expansion.
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  const CFX_FloatRect box(10.0f, 100.0f, 20.0f, 112.0f);
+  const CFX_Matrix display_matrix;
+  char_list.push_back(CharInfo(CPDF_TextPage::CharType::kNormal, 7, L'\u0644',
+                               CFX_PointF(10.0f, 100.0f), box, display_matrix,
+                               nullptr));
+  text_buf.AppendChar(L'\u0644');
+  char_list.push_back(CharInfo(CPDF_TextPage::CharType::kNormal, 7, L'\u0645',
+                               CFX_PointF(16.0f, 100.0f), box, display_matrix,
+                               nullptr));
+  text_buf.AppendChar(L'\u0645');
+
+  cpdf_textpage_diacritic_anchor::NormalizeTiedArabicDigraphOrderOnLine(
+      char_list, text_buf, display_matrix);
+
+  EXPECT_EQ(L"\u0644\u0645", GetText(text_buf));
+}
+
 TEST(CPDFTextPageDiacriticAnchorTest, RtlWrap_NormalizesLeadingOrphanOntoFragment) {
   std::deque<CharInfo> char_list;
   WideTextBuffer text_buf;
@@ -1117,6 +1298,63 @@ TEST(CPDFTextPageDiacriticAnchorTest, RtlWrap_KeepsSameRowSuffixWithoutOrphan) {
 
   EXPECT_EQ(before, GetText(text_buf));
   ASSERT_EQ(18u, char_list.size());
+}
+
+// LEG-023: an isolated single consonant on the same row as the trailing word
+// (e.g. "الموافق : 24 مارس 1996 م" in visual order) is not a wrapped-word
+// orphan and must stay untouched.
+TEST(CPDFTextPageDiacriticAnchorTest, RtlWrap_SkipsOrphanOnSameRowAsFragment) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  // Visual: "م 1996 مارس 24 : قفاوملا" all at y = 100.
+  const std::wstring line =
+      L"\u0645 1996 \u0633\u0631\u0627\u0645 24 : "
+      L"\u0642\u0641\u0627\u0648\u0645\u0644\u0627";
+  float x = 50.0f;
+  for (wchar_t ch : line) {
+    AppendChar(char_list, text_buf, ch, x, 100.0f, ch == L' ' ? 4.0f : 8.0f);
+    x += 10.0f;
+  }
+
+  const WideString before = GetText(text_buf);
+  cpdf_textpage_diacritic_anchor::NormalizeRtlWrapWordFragmentOnLine(char_list,
+                                                                     text_buf);
+
+  EXPECT_EQ(before, GetText(text_buf));
+  EXPECT_EQ(char_list.size(), text_buf.GetLength());
+}
+
+// LEG-023 / LEG-022: moving a wrapped fragment preserves text_buf/char_list
+// 1:1 parity including sentinel entries whose text_buf code differs from
+// CharInfo::unicode() (e.g. U+FFFE hyphen marker).
+TEST(CPDFTextPageDiacriticAnchorTest, RtlWrap_PreservesSentinelTextParity) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  AppendChar(char_list, text_buf, L'\u0642', 50.0f, 100.0f, 8.0f);
+  AppendChar(char_list, text_buf, L' ', 55.0f, 100.0f, 4.0f);
+  AppendChar(char_list, text_buf, L'2', 60.0f, 100.0f, 8.0f);
+  AppendChar(char_list, text_buf, L'0', 68.0f, 100.0f, 8.0f);
+  AppendChar(char_list, text_buf, L'1', 76.0f, 100.0f, 8.0f);
+  AppendChar(char_list, text_buf, L'6', 84.0f, 100.0f, 8.0f);
+  // Sentinel: CharInfo::unicode() is '-' while text_buf holds U+FFFE.
+  CharInfo hyphen = MakeChar(L'-', 90.0f, 100.0f, 4.0f, 12.0f);
+  hyphen.set_char_type(CPDF_TextPage::CharType::kHyphen);
+  char_list.push_back(hyphen);
+  text_buf.AppendChar(0xFFFE);
+  AppendChar(char_list, text_buf, L' ', 96.0f, 100.0f, 4.0f);
+  AppendChar(char_list, text_buf, L'\u0644', 400.0f, 112.0f, 8.0f);
+  AppendChar(char_list, text_buf, L'\u0639', 392.0f, 112.0f, 8.0f);
+  AppendChar(char_list, text_buf, L'\u062A', 384.0f, 112.0f, 8.0f);
+
+  cpdf_textpage_diacritic_anchor::NormalizeRtlWrapWordFragmentOnLine(char_list,
+                                                                     text_buf);
+
+  EXPECT_EQ(char_list.size(), text_buf.GetLength());
+  const WideString out = GetText(text_buf);
+  const std::optional<size_t> pos = out.Find(static_cast<wchar_t>(0xFFFE));
+  ASSERT_TRUE(pos.has_value());
+  EXPECT_EQ(CPDF_TextPage::CharType::kHyphen, char_list[*pos].char_type());
+  EXPECT_EQ(L'-', char_list[*pos].unicode());
 }
 
 TEST(CPDFTextPageDiacriticAnchorTest, RtlWrap_RejectsAfterPunctuation) {
@@ -1636,4 +1874,349 @@ TEST(CPDFTextPageEmitPlanTest, TatweelInsideLatinLineIsStrongRtl) {
     any_rtl |= step.rtl;
   }
   EXPECT_TRUE(any_rtl);
+}
+
+// Lays glyphs at explicit left edges so a cell gutter can exceed the median gap.
+void AppendAt(std::deque<CharInfo>& char_list,
+              WideTextBuffer& text_buf,
+              const std::wstring& chars,
+              const std::vector<float>& xs) {
+  ASSERT_EQ(chars.size(), xs.size());
+  for (size_t i = 0; i < chars.size(); ++i) {
+    AppendChar(char_list, text_buf, chars[i], xs[i]);
+  }
+}
+
+TEST(CPDFTextPageEmitPlanTest, CellGapIsolatesParenthesesFromArabic) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  // Three Arabic letters on a 12-unit pitch, then "(S.N.)" after a cell gutter.
+  AppendAt(char_list, text_buf, L"\u0627\u0628\u062c(S.N.)",
+           {0.f, 12.f, 24.f, 200.f, 212.f, 224.f, 236.f, 248.f, 260.f});
+  const auto plan = cpdf_textpage_diacritic_anchor::BuildLineEmitPlan(
+      text_buf.GetWideSpan(), char_list, true);
+  ASSERT_EQ(9u, plan.size());
+  // The line is RTL, so the right-hand isolate "(S.N.)" is emitted first and
+  // stays left to right. The Arabic isolate is reversed on its own.
+  EXPECT_EQ((std::vector<size_t>{3, 4, 5, 6, 7, 8, 2, 1, 0}),
+            [&plan] {
+              std::vector<size_t> indexes;
+              for (const auto& step : plan) {
+                indexes.push_back(step.index);
+              }
+              return indexes;
+            }());
+  for (const auto& step : plan) {
+    EXPECT_EQ(step.index < 3, step.rtl) << step.index;
+  }
+}
+
+TEST(CPDFTextPageEmitPlanTest, DigitRunGapDoesNotSplitColumnNumbers) {
+  const std::wstring chars = L"24 25 26 27 28 29";
+  std::vector<float> tight;
+  tight.reserve(chars.size());
+  for (size_t i = 0; i < chars.size(); ++i) {
+    tight.push_back(static_cast<float>(i) * 8.f);
+  }
+  // '7' is index 10 (left 80, center 85). Shift the following glyphs so the
+  // center gap to the '2' of 28 is 66, above both the 40pt floor and 3x the
+  // median of the 8/16pt digit gaps. That gap must not start an isolate.
+  std::vector<float> gapped = tight;
+  for (size_t i = 11; i < gapped.size(); ++i) {
+    gapped[i] += 50.f;
+  }
+
+  std::deque<CharInfo> tight_chars;
+  WideTextBuffer tight_text;
+  AppendAt(tight_chars, tight_text, chars, tight);
+  std::deque<CharInfo> gapped_chars;
+  WideTextBuffer gapped_text;
+  AppendAt(gapped_chars, gapped_text, chars, gapped);
+
+  const auto tight_plan = cpdf_textpage_diacritic_anchor::BuildLineEmitPlan(
+      tight_text.GetWideSpan(), tight_chars, true);
+  const auto gapped_plan = cpdf_textpage_diacritic_anchor::BuildLineEmitPlan(
+      gapped_text.GetWideSpan(), gapped_chars, true);
+  ASSERT_EQ(tight_plan.size(), gapped_plan.size());
+  for (size_t i = 0; i < tight_plan.size(); ++i) {
+    EXPECT_EQ(tight_plan[i].index, gapped_plan[i].index) << i;
+    EXPECT_EQ(tight_plan[i].rtl, gapped_plan[i].rtl) << i;
+  }
+}
+
+TEST(CPDFTextPageEmitPlanTest, ParenthesisCellJustAboveFloorStaysLtr) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  // Last Arabic glyph is at left 24, so its center is 29. Place '(' one point
+  // past the absolute floor from that center.
+  const float paren_left =
+      29.f + cpdf_textpage_diacritic_anchor::kGapIsolateMinAbsolute + 1.f -
+      5.f;
+  AppendAt(char_list, text_buf, L"\u0627\u0628\u062c(S.N.)",
+           {0.f, 12.f, 24.f, paren_left, paren_left + 12.f, paren_left + 24.f,
+            paren_left + 36.f, paren_left + 48.f, paren_left + 60.f});
+  const auto plan = cpdf_textpage_diacritic_anchor::BuildLineEmitPlan(
+      text_buf.GetWideSpan(), char_list, true);
+  ASSERT_EQ(9u, plan.size());
+  EXPECT_EQ((std::vector<size_t>{3, 4, 5, 6, 7, 8, 2, 1, 0}),
+            [&plan] {
+              std::vector<size_t> indexes;
+              for (const auto& step : plan) {
+                indexes.push_back(step.index);
+              }
+              return indexes;
+            }());
+  for (const auto& step : plan) {
+    if (step.index >= 3) {
+      EXPECT_FALSE(step.rtl) << step.index;
+    }
+  }
+}
+
+TEST(CPDFTextPageEmitPlanTest, JustifiedGapBelowMedianRatioStaysOneSegment) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  // Centers step by 12, except one justification gap of 28, under 3x the median.
+  AppendAt(char_list, text_buf, L"\u0627\u0628\u062c\u062f\u0647\u0648",
+           {0.f, 12.f, 24.f, 52.f, 64.f, 76.f});
+  const auto plan = cpdf_textpage_diacritic_anchor::BuildLineEmitPlan(
+      text_buf.GetWideSpan(), char_list, true);
+  ASSERT_EQ(6u, plan.size());
+  for (size_t i = 0; i < plan.size(); ++i) {
+    EXPECT_EQ(5 - i, plan[i].index);
+    EXPECT_TRUE(plan[i].rtl);
+  }
+}
+
+// TC-015-06 (LEG-015C, pages 68-69 of the Kuwait annex). A header cell that
+// holds Latin letters and no Arabic letter, "(S.N.)" or "(Bank Name)", is a
+// left-to-right run of its own even when the page is RTL. Reversing it as part
+// of the page swapped its words and mirrored only one of its two brackets:
+// "(.N.S(" and ")Name Bank(".
+
+namespace {
+
+std::vector<size_t> StepIndexes(
+    const std::vector<cpdf_textpage_diacritic_anchor::EmitStep>& plan) {
+  std::vector<size_t> indexes;
+  for (const auto& step : plan) {
+    indexes.push_back(step.index);
+  }
+  return indexes;
+}
+
+std::vector<size_t> Range(size_t first, size_t count) {
+  std::vector<size_t> indexes;
+  for (size_t i = 0; i < count; ++i) {
+    indexes.push_back(first + i);
+  }
+  return indexes;
+}
+
+}  // namespace
+
+TEST(CPDFTextPageEmitPlanTest, LatinOnlyCellOnAnRtlPageStaysLeftToRight) {
+  for (const std::wstring& cell :
+       {std::wstring(L"(S.N.)"), std::wstring(L"(Period)"),
+        std::wstring(L"(Bank Name)"), std::wstring(L"(Total Loans)"),
+        std::wstring(L"(Loan 12)")}) {
+    std::deque<CharInfo> char_list;
+    WideTextBuffer text_buf;
+    const auto plan = PlanVisual(cell, true, char_list, text_buf);
+    EXPECT_EQ(Range(0, cell.size()), StepIndexes(plan));
+    for (const auto& step : plan) {
+      EXPECT_FALSE(step.rtl) << step.index;
+    }
+    EXPECT_EQ(cell, MirroredText(text_buf, plan));
+  }
+}
+
+TEST(CPDFTextPageEmitPlanTest, LatinSentenceOnAnRtlPageKeepsItsWordOrder) {
+  // "Note: The table below must be kept" was emitted last word first.
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  const std::wstring sentence = L"Note: The table below must be kept.";
+  const auto plan = PlanVisual(sentence, true, char_list, text_buf);
+  EXPECT_EQ(sentence, MirroredText(text_buf, plan));
+}
+
+TEST(CPDFTextPageEmitPlanTest, LatinCellWithoutRtlContextIsUnchanged) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  const auto plan = PlanVisual(L"(S.N.)", false, char_list, text_buf);
+  EXPECT_EQ(L"(S.N.)", MirroredText(text_buf, plan));
+}
+
+// Controls: the isolate keeps the page direction when it has an Arabic letter,
+// or when it has no Latin letter at all.
+TEST(CPDFTextPageEmitPlanTest, ArabicCellOnAnRtlPageIsStillReversed) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  const auto plan =
+      PlanVisual(L"\u0627\u0628\u062c", true, char_list, text_buf);
+  EXPECT_EQ((std::vector<size_t>{2, 1, 0}), StepIndexes(plan));
+  for (const auto& step : plan) {
+    EXPECT_TRUE(step.rtl) << step.index;
+  }
+}
+
+TEST(CPDFTextPageEmitPlanTest, LatinNextToArabicInOneCellStaysRtl) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  const auto plan =
+      PlanVisual(L"\u0628 (S.N.)", true, char_list, text_buf);
+  bool any_rtl = false;
+  for (const auto& step : plan) {
+    any_rtl |= step.rtl;
+  }
+  EXPECT_TRUE(any_rtl);
+}
+
+// Cells that share one line are isolates: the right cell is read first and each
+// Latin cell stays left to right.
+TEST(CPDFTextPageEmitPlanTest, TwoLatinCellsOnOneLineReadRightToLeft) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  std::vector<float> xs;
+  for (size_t i = 0; i < 8; ++i) {
+    xs.push_back(static_cast<float>(i) * 12.f);  // "(Period)"
+  }
+  for (size_t i = 0; i < 6; ++i) {
+    xs.push_back(200.f + static_cast<float>(i) * 12.f);  // "(S.N.)"
+  }
+  AppendAt(char_list, text_buf, L"(Period)(S.N.)", xs);
+  const auto plan = cpdf_textpage_diacritic_anchor::BuildLineEmitPlan(
+      text_buf.GetWideSpan(), char_list, true);
+  std::vector<size_t> expected = Range(8, 6);
+  const std::vector<size_t> first = Range(0, 8);
+  expected.insert(expected.end(), first.begin(), first.end());
+  EXPECT_EQ(expected, StepIndexes(plan));
+  for (const auto& step : plan) {
+    EXPECT_FALSE(step.rtl) << step.index;
+  }
+  EXPECT_EQ(L"(S.N.)(Period)", MirroredText(text_buf, plan));
+}
+
+TEST(CPDFTextPageEmitPlanTest, ArabicAndLatinCellsKeepTheirOwnDirection) {
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  AppendAt(char_list, text_buf, L"\u0627\u0628\u062c(S.N.)",
+           {0.f, 12.f, 24.f, 200.f, 212.f, 224.f, 236.f, 248.f, 260.f});
+  const auto plan = cpdf_textpage_diacritic_anchor::BuildLineEmitPlan(
+      text_buf.GetWideSpan(), char_list, true);
+  EXPECT_EQ(L"(S.N.)\u062c\u0628\u0627", MirroredText(text_buf, plan));
+}
+
+// LEG-023: slash-separated dates on RTL lines that mix glued and spaced
+// slashes ("2003/6 /22", "2009/7/ 15", "1996 /3/24", "1995/3/ 19") must reverse
+// all three components consistently instead of fusing two forward.
+TEST(CPDFTextPageEmitPlanTest, MixedSpacedGluedDatesReverseAllComponents) {
+  const struct {
+    const wchar_t* visual;
+    const wchar_t* expected;
+  } kCases[] = {
+      {L"2003/6 /22", L"22/ 6/2003"},
+      {L"2009/7/ 15", L"15 /7/2009"},
+      {L"1996 /3/24", L"24/3/ 1996"},
+      {L"1995/3/ 19", L"19 /3/1995"},
+      // Fully spaced dates stay ordered identically.
+      {L"2008/ 12 /28", L"28/ 12 /2008"},
+      {L"2008/ 4 /2", L"2/ 4 /2008"},
+      // Fully glued tokens (circular numbers, fractions, ISO dates) stay
+      // atomic and forward.
+      {L"35/2016", L"35/2016"},
+      {L"2008/7/3", L"2008/7/3"},
+      {L"1.5", L"1.5"},
+      // LEG-056/057: Eastern Arabic-Indic glued dates stay contiguous (AN).
+      {L"\u0662\u0660\u0660\u0668/\u0667/\u0663",
+       L"\u0662\u0660\u0660\u0668/\u0667/\u0663"},
+      {L"\u0661\u0669\u0669\u0666/\u0663/\u0662\u0664",
+       L"\u0661\u0669\u0669\u0666/\u0663/\u0662\u0664"},
+  };
+  for (const auto& c : kCases) {
+    SCOPED_TRACE(c.visual);
+    std::deque<CharInfo> char_list;
+    WideTextBuffer text_buf;
+    AppendVisualLine(c.visual, char_list, text_buf);
+    EXPECT_EQ(c.expected, PlanLogical(char_list, text_buf, true));
+  }
+}
+
+// LEG-018: UTF-16 surrogate pairs and emoji variation selectors stay atomic
+// (high surrogate before low surrogate, VS after its base) during RTL emission.
+TEST(CPDFTextPageEmitPlanTest,
+     SurrogatePairAndVariationSelectorStayAtomicInRtlEmission) {
+  {
+    std::deque<CharInfo> char_list;
+    WideTextBuffer text_buf;
+    // Visual: "2025 \xD83D\xDE00 ابحرم" -> logical: "مرحبا \xD83D\xDE00 2025".
+    const std::wstring visual =
+        L"2025 \xD83D\xDE00 \u0627\u0628\u062D\u0631\u0645";
+    const std::wstring expected =
+        L"\u0645\u0631\u062D\u0628\u0627 \xD83D\xDE00 2025";
+    AppendVisualLine(visual, char_list, text_buf);
+    EXPECT_EQ(expected, PlanLogical(char_list, text_buf, true));
+  }
+  {
+    std::deque<CharInfo> char_list;
+    WideTextBuffer text_buf;
+    // Visual: "\xD83D\xDCC4 2025 ابحرم" -> logical: "مرحبا 2025 \xD83D\xDCC4".
+    const std::wstring visual =
+        L"\xD83D\xDCC4 2025 \u0627\u0628\u062D\u0631\u0645";
+    const std::wstring expected =
+        L"\u0645\u0631\u062D\u0628\u0627 2025 \xD83D\xDCC4";
+    AppendVisualLine(visual, char_list, text_buf);
+    EXPECT_EQ(expected, PlanLogical(char_list, text_buf, true));
+  }
+  {
+    std::deque<CharInfo> char_list;
+    WideTextBuffer text_buf;
+    // Emoji + variation selector U+FE0F between Arabic and digits.
+    const std::wstring visual =
+        L"2025 \u2696\uFE0F \u0627\u0628\u062D\u0631\u0645";
+    const std::wstring expected =
+        L"\u0645\u0631\u062D\u0628\u0627 \u2696\uFE0F 2025";
+    AppendVisualLine(visual, char_list, text_buf);
+    EXPECT_EQ(expected, PlanLogical(char_list, text_buf, true));
+  }
+}
+
+TEST(CPDFTextPageEmitPlanTest, MixedSpacedDateInsideArabicSentence) {
+  // Visual: ".1995/3/ 19 خ ر ؤ م" -> logical: "م ؤ ر خ 19 /3/1995."
+  // (trailing period in RTL is visually at the left edge).
+  std::deque<CharInfo> char_list;
+  WideTextBuffer text_buf;
+  AppendVisualLine(L".1995/3/ 19 \u062E\u0631\u0624\u0645", char_list,
+                   text_buf);
+  EXPECT_EQ(L"\u0645\u0624\u0631\u062E 19 /3/1995.",
+            PlanLogical(char_list, text_buf, true));
+}
+
+// LEG-060: embedded English phrases / emails inside an RTL Arabic line must
+// keep internal LTR word order (BuildBidiProbe coalesces Latin-flanked joiners
+// before SetOverallDirectionRight reverses segments).
+TEST(CPDFTextPageEmitPlanTest, EmbeddedLatinPhrasesKeepInternalOrder) {
+  const struct {
+    const wchar_t* visual;
+    const wchar_t* needle;
+  } kCases[] = {
+      {L"\u0628 (Main Frame) \u0627", L"(Main Frame)"},
+      {L"\u0628 (On Line) \u0627", L"(On Line)"},
+      {L"\u0628 (Ci-Net) \u0627", L"(Ci-Net)"},
+      {L"\u0628 (submissions@cbk.com.kw) \u0627",
+       L"(submissions@cbk.com.kw)"},
+  };
+  for (const auto& c : kCases) {
+    SCOPED_TRACE(c.needle);
+    std::deque<CharInfo> char_list;
+    WideTextBuffer text_buf;
+    const auto plan = PlanVisual(c.visual, true, char_list, text_buf);
+    const std::wstring got = MirroredText(text_buf, plan);
+    EXPECT_NE(std::wstring::npos, got.find(c.needle)) << got;
+    // Explicitly reject the previously reversed forms.
+    EXPECT_EQ(std::wstring::npos, got.find(L"(Frame Main)"));
+    EXPECT_EQ(std::wstring::npos, got.find(L"(Line On)"));
+    EXPECT_EQ(std::wstring::npos, got.find(L"(Net-Ci)"));
+    EXPECT_EQ(std::wstring::npos, got.find(L"(kw.com.cbk@submissions)"));
+  }
 }

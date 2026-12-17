@@ -8,11 +8,13 @@
 
 #include <math.h>
 
+#include <algorithm>
 #include <array>
 #include <iterator>
 #include <memory>
 #include <sstream>
 #include <utility>
+#include <vector>
 
 #include "constants/appearance.h"
 #include "constants/form_flags.h"
@@ -27,6 +29,7 @@
 #include "core/fpdfapi/parser/cpdf_string.h"
 #include "core/fpdfapi/parser/fpdf_parser_decode.h"
 #include "core/fpdfapi/parser/fpdf_parser_utility.h"
+#include "core/fpdfdoc/cpdf_arabic_shaping.h"
 #include "core/fpdfdoc/cpdf_bafontmap.h"
 #include "core/fpdfdoc/cpdf_formcontrol.h"
 #include "core/fpdfdoc/cpdf_icon.h"
@@ -607,9 +610,16 @@ ByteString GetFontSetString(IPVT_FontMap* font_map,
   return ByteString(sRet);
 }
 
-ByteString GetWordRenderString(ByteStringView strWords) {
+ByteString GetWordRenderString(IPVT_FontMap* font_map,
+                               int32_t font_index,
+                               ByteStringView strWords) {
   if (strWords.IsEmpty()) {
     return ByteString();
+  }
+  RetainPtr<CPDF_Font> pdf_font =
+      font_map ? font_map->GetPDFFont(font_index) : nullptr;
+  if (pdf_font && pdf_font->IsCIDFont()) {
+    return PDF_HexEncodeString(strWords) + " " + kShowTextOperator + "\n";
   }
   return PDF_EncodeString(strWords) + " " + kShowTextOperator + "\n";
 }
@@ -624,59 +634,65 @@ ByteString GetEditAppStream(CPWL_EditImpl* pEdit,
   fxcrt::ostringstream sEditStream;
   int32_t nCurFontIndex = -1;
   CFX_PointF ptOld;
-  CFX_PointF ptNew;
-  CPVT_WordPlace oldplace;
-  ByteString sWords;
 
-  while (pIterator->NextWord()) {
-    CPVT_WordPlace place = pIterator->GetAt();
+  auto emit_line = [&](const std::vector<CPVT_Word>& line_words,
+                       const CFX_PointF& line_start) {
+    if (line_words.empty()) {
+      return;
+    }
+
+    std::vector<uint16_t> logical_chars;
+    logical_chars.reserve(line_words.size());
+    for (const auto& w : line_words) {
+      logical_chars.push_back(w.Word);
+    }
+
+    std::vector<fpdfdoc::VisualWordOrder> ordered;
+    if (SubWord == 0 && fpdfdoc::ContainsArabicOrRtl(logical_chars)) {
+      ordered = fpdfdoc::ReorderVisualLineWords(logical_chars);
+    } else {
+      ordered.reserve(line_words.size());
+      for (size_t i = 0; i < line_words.size(); ++i) {
+        ordered.push_back({i, line_words[i].Word});
+      }
+    }
+
     if (bContinuous) {
-      if (place.LineCmp(oldplace) != 0) {
-        if (!sWords.IsEmpty()) {
-          sEditStream << GetWordRenderString(sWords.AsStringView());
-          sWords.clear();
-        }
-
-        CPVT_Word word;
-        if (pIterator->GetWord(word)) {
-          ptNew = CFX_PointF(word.ptWord.x + ptOffset.x,
-                             word.ptWord.y + ptOffset.y);
-        } else {
-          CPVT_Line line;
-          pIterator->GetLine(line);
-          ptNew = CFX_PointF(line.ptLine.x + ptOffset.x,
-                             line.ptLine.y + ptOffset.y);
-        }
-
-        if (ptNew.x != ptOld.x || ptNew.y != ptOld.y) {
-          WritePoint(sEditStream, {ptNew.x - ptOld.x, ptNew.y - ptOld.y})
-              << " " << kMoveTextPositionOperator << "\n";
-
-          ptOld = ptNew;
-        }
+      if (line_start.x != ptOld.x || line_start.y != ptOld.y) {
+        WritePoint(sEditStream,
+                   {line_start.x - ptOld.x, line_start.y - ptOld.y})
+            << " " << kMoveTextPositionOperator << "\n";
+        ptOld = line_start;
       }
 
-      CPVT_Word word;
-      if (pIterator->GetWord(word)) {
+      ByteString sWords;
+      for (const auto& entry : ordered) {
+        const CPVT_Word& word = line_words[entry.source_index];
         if (word.nFontIndex != nCurFontIndex) {
           if (!sWords.IsEmpty()) {
-            sEditStream << GetWordRenderString(sWords.AsStringView());
+            sEditStream << GetWordRenderString(pEdit->GetFontMap(),
+                                               nCurFontIndex,
+                                               sWords.AsStringView());
             sWords.clear();
           }
           sEditStream << GetFontSetString(pEdit->GetFontMap(), word.nFontIndex,
                                           word.fFontSize);
           nCurFontIndex = word.nFontIndex;
         }
-
-        sWords += pEdit->GetPDFWordString(nCurFontIndex, word.Word, SubWord);
+        sWords += pEdit->GetPDFWordString(nCurFontIndex, entry.visual_char,
+                                          SubWord);
       }
-      oldplace = place;
+      if (!sWords.IsEmpty()) {
+        sEditStream << GetWordRenderString(pEdit->GetFontMap(), nCurFontIndex,
+                                           sWords.AsStringView());
+      }
     } else {
-      CPVT_Word word;
-      if (pIterator->GetWord(word)) {
-        ptNew =
-            CFX_PointF(word.ptWord.x + ptOffset.x, word.ptWord.y + ptOffset.y);
-
+      for (size_t i = 0; i < ordered.size(); ++i) {
+        const CPVT_Word& cell_word =
+            line_words[std::min(i, line_words.size() - 1)];
+        const CPVT_Word& word = line_words[ordered[i].source_index];
+        const CFX_PointF ptNew(cell_word.ptWord.x + ptOffset.x,
+                               cell_word.ptWord.y + ptOffset.y);
         if (ptNew.x != ptOld.x || ptNew.y != ptOld.y) {
           WritePoint(sEditStream, {ptNew.x - ptOld.x, ptNew.y - ptOld.y})
               << " " << kMoveTextPositionOperator << "\n";
@@ -688,14 +704,47 @@ ByteString GetEditAppStream(CPWL_EditImpl* pEdit,
           nCurFontIndex = word.nFontIndex;
         }
         sEditStream << GetWordRenderString(
-            pEdit->GetPDFWordString(nCurFontIndex, word.Word, SubWord)
+            pEdit->GetFontMap(), nCurFontIndex,
+            pEdit->GetPDFWordString(nCurFontIndex, ordered[i].visual_char,
+                                    SubWord)
                 .AsStringView());
       }
     }
+  };
+
+  CPVT_WordPlace oldplace;
+  std::vector<CPVT_Word> line_words;
+  CFX_PointF line_start;
+  bool has_line = false;
+  while (pIterator->NextWord()) {
+    CPVT_WordPlace place = pIterator->GetAt();
+    if (!has_line || place.LineCmp(oldplace) != 0) {
+      if (has_line) {
+        emit_line(line_words, line_start);
+        line_words.clear();
+      }
+      CPVT_Word word;
+      if (pIterator->GetWord(word)) {
+        line_start =
+            CFX_PointF(word.ptWord.x + ptOffset.x, word.ptWord.y + ptOffset.y);
+      } else {
+        CPVT_Line line;
+        pIterator->GetLine(line);
+        line_start =
+            CFX_PointF(line.ptLine.x + ptOffset.x, line.ptLine.y + ptOffset.y);
+      }
+      has_line = true;
+    }
+
+    CPVT_Word word;
+    if (pIterator->GetWord(word)) {
+      line_words.push_back(word);
+    }
+    oldplace = place;
   }
 
-  if (!sWords.IsEmpty()) {
-    sEditStream << GetWordRenderString(sWords.AsStringView());
+  if (has_line) {
+    emit_line(line_words, line_start);
   }
 
   fxcrt::ostringstream sAppStream;
@@ -1558,16 +1607,18 @@ void CPDFSDK_AppStream::SetAsComboBox(std::optional<WideString> sValue) {
   }
 
   pEdit->Initialize();
+  WideString sText;
   if (sValue.has_value()) {
-    pEdit->SetText(sValue.value());
+    sText = sValue.value();
   } else {
     int32_t nCurSel = pField->GetSelectedIndex(0);
     if (nCurSel < 0) {
-      pEdit->SetText(pField->GetValue());
+      sText = pField->GetValue();
     } else {
-      pEdit->SetText(pField->GetOptionLabel(nCurSel));
+      sText = pField->GetOptionLabel(nCurSel);
     }
   }
+  pEdit->SetText(fpdfdoc::ShapeArabicForDisplay(sText.AsStringView()));
   pEdit->Paint();
 
   CFX_FloatRect rcContent = pEdit->GetContentRect();
@@ -1631,7 +1682,8 @@ void CPDFSDK_AppStream::SetAsListBox() {
       }
     }
 
-    pEdit->SetText(pField->GetOptionLabel(i));
+    pEdit->SetText(fpdfdoc::ShapeArabicForDisplay(
+        pField->GetOptionLabel(i).AsStringView()));
     pEdit->Paint();
 
     CFX_FloatRect rcContent = pEdit->GetContentRect();
@@ -1743,7 +1795,10 @@ void CPDFSDK_AppStream::SetAsTextField(std::optional<WideString> sValue) {
   }
 
   pEdit->Initialize();
-  pEdit->SetText(sValue.value_or(pField->GetValue()));
+  WideString sText = sValue.value_or(pField->GetValue());
+  pEdit->SetText(subWord == 0
+                     ? fpdfdoc::ShapeArabicForDisplay(sText.AsStringView())
+                     : sText);
   pEdit->Paint();
 
   CFX_FloatRect rcContent = pEdit->GetContentRect();

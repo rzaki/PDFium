@@ -47,7 +47,9 @@ bool IsGapPunctuation(wchar_t ch);
 // involve punctuation the gap must exceed 0.25 em (`font_size`); otherwise
 // short glyphs make the glyph-height rule fire on bearings alone (LEG-002).
 // Other pairs, or `font_size <= 0`, use `gap > line_height * factor`
-// (0.12 for digit/non-digit pairs, 0.22 otherwise).
+// (0.12 for digit/non-digit pairs, 0.22 otherwise). When both glyphs are
+// Arabic letters (and `font_size > 0`) the threshold is at least 0.18 em, so
+// stretched/justified lines of short glyphs are not split mid-word (LEG-030).
 bool ShouldInsertVisualGapSpace(wchar_t prev,
                                 wchar_t curr,
                                 float gap,
@@ -105,6 +107,57 @@ std::vector<size_t> OrderGlyphsBySegmentThenX(
 bool HasArabicInRange(const std::deque<CPDF_TextPage::CharInfo>& char_list,
                       size_t range_start,
                       size_t range_end);
+
+// LEG-015 / LEG-023: True when a text matrix combined with `display_matrix`
+// places the glyph baseline closer to vertical than horizontal (|b| > |a| in
+// display space, e.g. 90-CW Tm=[0 -s s 0] or 90-CCW Tm=[0 s -s 0] on a
+// /Rotate 0 page).
+bool IsRotatedInDisplaySpace(const CFX_Matrix& text_matrix,
+                             const CFX_Matrix& display_matrix);
+
+// LEG-015 / LEG-023: Returns the display matrix to use when sorting and
+// measuring visual gaps along `char_list[range_start, range_end)`. Standard
+// horizontal lines (|a| >= |b|) return `display_matrix` unchanged so
+// horizontal LEG-007..LEG-030 behavior cannot regress. When non-generated
+// glyphs on the line are predominantly rotated +/-90 degrees in display space,
+// post-multiplies `display_matrix` by a proper +/-90-degree rotation so the
+// line's baseline axis maps onto +X and glyph ascent maps onto -Y (matching
+// horizontal display coordinates). Sets `*is_rotated` when provided.
+CFX_Matrix ResolveLineDisplayMatrix(
+    const std::deque<CPDF_TextPage::CharInfo>& char_list,
+    size_t range_start,
+    size_t range_end,
+    const CFX_Matrix& display_matrix,
+    bool* is_rotated = nullptr);
+
+// LEG-002: Removes spurious spaces (both explicit stream U+0020 and synthetic
+// visual-gap spaces) immediately preceding trailing punctuation (`.`, `،`,
+// `:`, `؛`, `؟`, `۔`) on the logical line just emitted into
+// `char_list[char_line_start, ...)` and `text_buf[text_line_start, ...)`.
+// Preserves opening brackets (`(`, `[`, `{`, `«`, `‹`), intentional
+// label/leader patterns (`الولاية : ....`, `الإشـارة : . . . .`, `الاسم : ____`),
+// ellipses (`...`), scope operators (`::`), paths/extensions (`./foo`, `.cpp`),
+// and split decimals (`2 . 78`). Keeps `char_list` and `text_buf` strictly 1:1
+// synchronized (LEG-022).
+void StripSpuriousSpaceBeforeTrailingPunctuation(
+    std::deque<CPDF_TextPage::CharInfo>& char_list,
+    WideTextBuffer& text_buf,
+    size_t char_line_start,
+    size_t text_line_start);
+
+// LEG-054 / LEG-049 / LEG-062: drop form-fill leaders and page-banner pipes,
+// keep hyphenated clause numbers in logical order, pair parentheses around a
+// Latin token, and separate English words and punctuation that the PDF drew
+// without a space. Idempotent. An empty result means the line is decorative.
+WideString NormalizeExtractedLineText(const WideString& line);
+
+// Same transform, rewriting the just-emitted line so `char_list` and
+// `text_buf` stay 1:1. No-op when the containers disagree.
+void ApplyExtractedLineNormalization(
+    std::deque<CPDF_TextPage::CharInfo>& char_list,
+    WideTextBuffer& text_buf,
+    size_t char_line_start,
+    size_t text_line_start);
 
 }  // namespace cpdf_textpage_bidi_order
 

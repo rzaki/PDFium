@@ -256,6 +256,19 @@ bool CPDF_SimpleFont::LoadCommon() {
   }
   LoadPDFEncoding(!!font_file_, font_.IsTTFont());
   LoadGlyphMap();
+  // GaramondPremrPro encodes the fi glyph as /f_i (byte 15) with no
+  // ToUnicode, so the text page otherwise keeps U+000F and the "f" disappears.
+  // fl is the same shape. Small-cap names (h.sc) are not ligatures.
+  latin_ligature_.fill(0);
+  for (size_t i = 0; i < char_names_.size() && i < latin_ligature_.size();
+       ++i) {
+    const ByteString& name = char_names_[i];
+    if (name == "f_i" || name == "fi" || name == "uniFB01") {
+      latin_ligature_[i] = 1;
+    } else if (name == "f_l" || name == "fl" || name == "uniFB02") {
+      latin_ligature_[i] = 2;
+    }
+  }
   char_names_.clear();
   if (!HasFace()) {
     return true;
@@ -320,8 +333,23 @@ bool CPDF_SimpleFont::IsUnicodeCompatible() const {
 
 WideString CPDF_SimpleFont::UnicodeFromCharCode(uint32_t charcode) const {
   WideString unicode = CPDF_Font::UnicodeFromCharCode(charcode);
+  // U+FB01 / U+FB02 are the fi / fl glyphs. Ground truth spells them "fi" / "fl".
+  if (unicode.GetLength() == 1 && unicode[0] == 0xFB01) {
+    return WideString(L"fi");
+  }
+  if (unicode.GetLength() == 1 && unicode[0] == 0xFB02) {
+    return WideString(L"fl");
+  }
   if (!unicode.IsEmpty()) {
     return unicode;
+  }
+  if (charcode < latin_ligature_.size()) {
+    if (latin_ligature_[charcode] == 1) {
+      return WideString(L"fi");
+    }
+    if (latin_ligature_[charcode] == 2) {
+      return WideString(L"fl");
+    }
   }
   wchar_t ret = encoding_.UnicodeFromCharCode((uint8_t)charcode);
   if (ret == 0) {

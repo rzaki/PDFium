@@ -26,3 +26,6 @@ codereview.settings text eol=lf
 
 # Skip Tricium on expectation files.
 *_expected.txt -tricium
+
+# Golden Markdown is compared byte-for-byte with extractor stdout, which is CRLF on Windows.
+testing/resources/legora/*.md -text

@@ -16,6 +16,7 @@
 #include "constants/annotation_common.h"
 #include "constants/annotation_flags.h"
 #include "constants/font_encodings.h"
+#include "constants/form_flags.h"
 #include "constants/page_object.h"
 #include "core/fpdfapi/edit/cpdf_contentstream_write_utils.h"
 #include "core/fpdfapi/page/cpdf_page.h"
@@ -30,6 +31,8 @@
 #include "core/fpdfapi/parser/cpdf_stream_acc.h"
 #include "core/fpdfapi/parser/fpdf_parser_utility.h"
 #include "core/fpdfdoc/cpdf_annot.h"
+#include "core/fpdfdoc/cpdf_formfield.h"
+#include "core/fpdfdoc/cpdf_generateap.h"
 #include "core/fxcrt/fx_string_wrappers.h"
 #include "fpdfsdk/cpdfsdk_helpers.h"
 
@@ -410,6 +413,34 @@ FPDF_EXPORT int FPDF_CALLCONV FPDFPage_Flatten(FPDF_PAGE page, int nFlag) {
     ByteString sAnnotState = pAnnotDict->GetByteStringFor("AS");
     RetainPtr<CPDF_Dictionary> pAnnotAP =
         pAnnotDict->GetMutableDictFor(pdfium::annotation::kAP);
+    if (!pAnnotAP) {
+      const CPDF_Annot::Subtype subtype = CPDF_Annot::StringToAnnotSubtype(
+          pAnnotDict->GetByteStringFor(pdfium::annotation::kSubtype));
+      if (subtype == CPDF_Annot::Subtype::FREETEXT) {
+        if (CPDF_GenerateAP::GenerateAnnotAP(document, pAnnotDict, subtype)) {
+          pAnnotAP = pAnnotDict->GetMutableDictFor(pdfium::annotation::kAP);
+        }
+      } else if (subtype == CPDF_Annot::Subtype::WIDGET) {
+        RetainPtr<const CPDF_Object> ft_obj =
+            CPDF_FormField::GetFieldAttrForDict(pAnnotDict, "FT");
+        const ByteString ft = ft_obj ? ft_obj->GetString() : ByteString();
+        if (ft == "Tx") {
+          CPDF_GenerateAP::GenerateFormAP(document, pAnnotDict,
+                                          CPDF_GenerateAP::kTextField);
+          pAnnotAP = pAnnotDict->GetMutableDictFor(pdfium::annotation::kAP);
+        } else if (ft == "Ch") {
+          RetainPtr<const CPDF_Object> ff_obj =
+              CPDF_FormField::GetFieldAttrForDict(pAnnotDict, "Ff");
+          const uint32_t flags = ff_obj ? ff_obj->GetInteger() : 0;
+          CPDF_GenerateAP::GenerateFormAP(
+              document, pAnnotDict,
+              (flags & pdfium::form_flags::kChoiceCombo)
+                  ? CPDF_GenerateAP::kComboBox
+                  : CPDF_GenerateAP::kListBox);
+          pAnnotAP = pAnnotDict->GetMutableDictFor(pdfium::annotation::kAP);
+        }
+      }
+    }
     if (!pAnnotAP) {
       continue;
     }

@@ -71,7 +71,8 @@ CPDF_BAFontMap::CPDF_BAFontMap(CPDF_Document* document,
                                const ByteString& sAPType)
     : document_(document),
       annot_dict_(std::move(pAnnotDict)),
-      ap_type_(sAPType) {
+      ap_type_(sAPType),
+      auto_add_to_annot_dict_(true) {
   FX_Charset nCharset = FX_Charset::kDefault;
   default_font_ = GetAnnotDefaultFont(&default_font_name_);
   if (default_font_) {
@@ -95,7 +96,59 @@ CPDF_BAFontMap::CPDF_BAFontMap(CPDF_Document* document,
   }
 }
 
+CPDF_BAFontMap::CPDF_BAFontMap(CPDF_Document* document,
+                               RetainPtr<CPDF_Dictionary> pAnnotDict,
+                               const ByteString& sAPType,
+                               RetainPtr<CPDF_Font> default_font,
+                               const ByteString& default_font_name)
+    : document_(document),
+      annot_dict_(std::move(pAnnotDict)),
+      default_font_(std::move(default_font)),
+      default_font_name_(default_font_name),
+      ap_type_(sAPType),
+      auto_add_to_annot_dict_(false) {
+  FX_Charset nCharset = FX_Charset::kDefault;
+  if (default_font_) {
+    auto maybe_charset = default_font_->GetSubstFontCharset();
+    if (maybe_charset.has_value()) {
+      nCharset = maybe_charset.value();
+    } else if (default_font_name_ == "Wingdings" ||
+               default_font_name_ == "Wingdings2" ||
+               default_font_name_ == "Wingdings3" ||
+               default_font_name_ == "Webdings") {
+      nCharset = FX_Charset::kSymbol;
+    } else {
+      nCharset = FX_Charset::kANSI;
+    }
+    AddFontData(default_font_, default_font_name_, nCharset);
+  }
+
+  if (nCharset != FX_Charset::kANSI) {
+    GetFontIndex(CFX_Font::kDefaultAnsiFontName, FX_Charset::kANSI, false);
+  }
+}
+
 CPDF_BAFontMap::~CPDF_BAFontMap() = default;
+
+void CPDF_BAFontMap::PopulateResourceFontDict(
+    CPDF_Dictionary* font_res_dict) const {
+  if (!font_res_dict) {
+    return;
+  }
+  for (const auto& entry : data_) {
+    if (!entry || !entry->font || entry->sFontName.IsEmpty()) {
+      continue;
+    }
+    RetainPtr<const CPDF_Dictionary> font_dict = entry->font->GetFontDict();
+    if (!font_dict) {
+      continue;
+    }
+    RetainPtr<CPDF_Object> pObject = font_dict->IsInline()
+                                         ? font_dict->Clone()
+                                         : font_dict->MakeReference(document_);
+    font_res_dict->SetFor(entry->sFontName, std::move(pObject));
+  }
+}
 
 RetainPtr<CPDF_Font> CPDF_BAFontMap::GetPDFFont(int32_t nFontIndex) {
   if (fxcrt::IndexInBounds(data_, nFontIndex)) {
@@ -159,7 +212,12 @@ int32_t CPDF_BAFontMap::CharCodeFromUnicode(int32_t nFontIndex, uint16_t word) {
   }
 
   if (pData->font->IsUnicodeCompatible()) {
-    return pData->font->CharCodeFromUnicode(word);
+    uint32_t code = pData->font->CharCodeFromUnicode(word);
+    if (code == CPDF_Font::kInvalidCharCode ||
+        (pData->font->IsCIDFont() && code == 0)) {
+      return -1;
+    }
+    return static_cast<int32_t>(code);
   }
 
   return word < 0xFF ? word : -1;
@@ -240,6 +298,9 @@ RetainPtr<CPDF_Font> CPDF_BAFontMap::FindResFontSameCharset(
 
     auto maybe_charset = font->GetSubstFontCharset();
     if (maybe_charset.has_value() && maybe_charset.value() == nCharset) {
+      if (nCharset == FX_Charset::kMSWin_Arabic && !font->IsCIDFont()) {
+        continue;
+      }
       *sFontAlias = csKey;
       pFind = std::move(font);
     }
@@ -315,7 +376,7 @@ RetainPtr<CPDF_Font> CPDF_BAFontMap::GetAnnotDefaultFont(ByteString* sAlias) {
 
 void CPDF_BAFontMap::AddFontToAnnotDict(const RetainPtr<CPDF_Font>& font,
                                         const ByteString& sAlias) {
-  if (!font) {
+  if (!font || !auto_add_to_annot_dict_) {
     return;
   }
 
@@ -345,8 +406,10 @@ void CPDF_BAFontMap::AddFontToAnnotDict(const RetainPtr<CPDF_Font>& font,
     pStreamResList->SetNewFor<CPDF_Reference>("Font", document_,
                                               pStreamResFontList->GetObjNum());
   }
-  if (!pStreamResFontList->KeyExist(sAlias.AsStringView())) {
-    RetainPtr<const CPDF_Dictionary> font_dict = font->GetFontDict();
+  RetainPtr<const CPDF_Dictionary> font_dict = font->GetFontDict();
+  if (!pStreamResFontList->KeyExist(sAlias.AsStringView()) ||
+      pStreamResFontList->GetDictFor(sAlias.AsStringView()).Get() !=
+          font_dict.Get()) {
     RetainPtr<CPDF_Object> pObject = font_dict->IsInline()
                                          ? font_dict->Clone()
                                          : font_dict->MakeReference(document_);
@@ -408,11 +471,21 @@ ByteString CPDF_BAFontMap::GetNativeFontName(FX_Charset nCharset) {
   }
 
   ByteString sFontName = CFX_Font::GetDefaultFontNameByCharset(nCharset);
-  if (!FindNativeTrueTypeFont(sFontName.AsStringView())) {
-    return ByteString();
+  if (FindNativeTrueTypeFont(sFontName.AsStringView())) {
+    return sFontName;
   }
 
-  return sFontName;
+  if (nCharset == FX_Charset::kMSWin_Arabic) {
+    static constexpr const char* kArabicFallbacks[] = {
+        "Simplified Arabic", "Times New Roman", "Tahoma", "DejaVu Sans"};
+    for (const char* fallback : kArabicFallbacks) {
+      if (FindNativeTrueTypeFont(fallback)) {
+        return ByteString(fallback);
+      }
+    }
+  }
+
+  return ByteString();
 }
 
 ByteString CPDF_BAFontMap::GetCachedNativeFontName(FX_Charset nCharset) {

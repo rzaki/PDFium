@@ -79,6 +79,23 @@ uint32_t CPDF_ToUnicodeMap::ReverseLookup(wchar_t unicode) const {
   return it != reverse_map_.end() ? it->second : 0;
 }
 
+bool CPDF_ToUnicodeMap::IsExplicitlyEmpty(uint32_t charcode) const {
+  return empty_codes_.count(charcode) != 0 && map_.count(charcode) == 0;
+}
+
+std::vector<std::pair<uint32_t, wchar_t>>
+CPDF_ToUnicodeMap::GetSingleCharMappings() const {
+  std::vector<std::pair<uint32_t, wchar_t>> result;
+  result.reserve(map_.size());
+  for (const auto& entry : map_) {
+    const wchar_t unicode = static_cast<wchar_t>(entry.second & 0xffff);
+    if (unicode != 0xffff) {
+      result.emplace_back(entry.first, unicode);
+    }
+  }
+  return result;
+}
+
 size_t CPDF_ToUnicodeMap::GetUnicodeCountByCharcodeForTesting(
     uint32_t charcode) const {
   return std::ranges::count_if(reverse_map_, [charcode](const auto& entry) {
@@ -362,6 +379,7 @@ uint32_t CPDF_ToUnicodeMap::GetMultiCharIndexIndicator() const {
 void CPDF_ToUnicodeMap::SetCode(uint32_t srccode, WideString destcode) {
   size_t len = destcode.GetLength();
   if (len == 0) {
+    empty_codes_.insert(srccode);
     return;
   }
 

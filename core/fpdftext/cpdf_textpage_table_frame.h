@@ -39,6 +39,40 @@ std::vector<CFX_FloatRect> MergeCollinearRules(
     const std::vector<CFX_FloatRect>& rects,
     RuleOrientation orientation);
 
+// LEG-015: A connected table frame together with its merged horizontal and
+// vertical rule segments (in page space), used for cell-scoped partitioning of
+// multi-row, multi-column ruled tables.
+struct TableFrame {
+  CFX_FloatRect bounds;
+  std::vector<CFX_FloatRect> horizontal_rules;
+  std::vector<CFX_FloatRect> vertical_rules;
+};
+
+// One logical cell after merging slots that share an absent interior wall.
+struct RuledCell {
+  size_t row = 0;
+  size_t col = 0;
+  size_t rowspan = 1;
+  size_t colspan = 1;
+};
+
+// Quantized H/V cuts (top→bottom, left→right) plus unique cell origins.
+struct RuledCellGrid {
+  std::vector<float> h_levels;
+  std::vector<float> v_levels;
+  std::vector<RuledCell> cells;
+};
+
+// Builds a cell grid from finite rule segments. Missing interior strokes
+// become rowspan/colspan. L-shaped unions stay atomic.
+RuledCellGrid BuildRuledCellGrid(const TableFrame& frame);
+
+// Returns connected rule sets that contain at least two merged horizontal and
+// two merged vertical rules, preserving each frame's bounds and merged rules.
+// Non-rule rects in |rects| are ignored.
+std::vector<TableFrame> BuildTableFrameGrids(
+    const std::vector<CFX_FloatRect>& rects);
+
 // Returns the bounding boxes of connected rule sets that contain at least two
 // merged horizontal and two merged vertical rules. Non-rule rects in |rects|
 // are ignored. When |horizontal_rule_counts| is given it receives, per frame,

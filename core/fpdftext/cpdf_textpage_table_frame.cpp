@@ -1,6 +1,7 @@
 #include "core/fpdftext/cpdf_textpage_table_frame.h"
 
 #include <algorithm>
+#include <cmath>
 #include <numeric>
 
 namespace cpdf_textpage_table_frame {
@@ -125,12 +126,8 @@ std::vector<CFX_FloatRect> MergeCollinearRules(
   return merged;
 }
 
-std::vector<CFX_FloatRect> BuildTableFrames(
-    const std::vector<CFX_FloatRect>& rects,
-    std::vector<size_t>* horizontal_rule_counts) {
-  if (horizontal_rule_counts) {
-    horizontal_rule_counts->clear();
-  }
+std::vector<TableFrame> BuildTableFrameGrids(
+    const std::vector<CFX_FloatRect>& rects) {
   std::vector<CFX_FloatRect> rules;
   for (const CFX_FloatRect& rect : rects) {
     if (ClassifyRule(rect) != RuleOrientation::kNone) {
@@ -140,7 +137,7 @@ std::vector<CFX_FloatRect> BuildTableFrames(
       break;
     }
   }
-  std::vector<CFX_FloatRect> frames;
+  std::vector<TableFrame> frames;
   if (rules.size() < 4) {
     return frames;
   }
@@ -179,15 +176,37 @@ std::vector<CFX_FloatRect> BuildTableFrames(
       members.push_back(rules[index]);
       ExtendRect(&bounds, rules[index]);
     }
-    const size_t horizontal =
-        MergeCollinearRules(members, RuleOrientation::kHorizontal).size();
-    const size_t vertical =
-        MergeCollinearRules(members, RuleOrientation::kVertical).size();
-    if (horizontal >= 2 && vertical >= 2) {
-      frames.push_back(bounds);
-      if (horizontal_rule_counts) {
-        horizontal_rule_counts->push_back(horizontal);
-      }
+    std::vector<CFX_FloatRect> horizontal =
+        MergeCollinearRules(members, RuleOrientation::kHorizontal);
+    std::vector<CFX_FloatRect> vertical =
+        MergeCollinearRules(members, RuleOrientation::kVertical);
+    if (horizontal.size() >= 2 && vertical.size() >= 2) {
+      TableFrame frame;
+      frame.bounds = bounds;
+      frame.horizontal_rules = std::move(horizontal);
+      frame.vertical_rules = std::move(vertical);
+      frames.push_back(std::move(frame));
+    }
+  }
+  return frames;
+}
+
+std::vector<CFX_FloatRect> BuildTableFrames(
+    const std::vector<CFX_FloatRect>& rects,
+    std::vector<size_t>* horizontal_rule_counts) {
+  if (horizontal_rule_counts) {
+    horizontal_rule_counts->clear();
+  }
+  const std::vector<TableFrame> grids = BuildTableFrameGrids(rects);
+  std::vector<CFX_FloatRect> frames;
+  frames.reserve(grids.size());
+  if (horizontal_rule_counts) {
+    horizontal_rule_counts->reserve(grids.size());
+  }
+  for (const TableFrame& grid : grids) {
+    frames.push_back(grid.bounds);
+    if (horizontal_rule_counts) {
+      horizontal_rule_counts->push_back(grid.horizontal_rules.size());
     }
   }
   return frames;
@@ -216,6 +235,192 @@ bool TableBoundaryBetween(const std::vector<CFX_FloatRect>& frames,
   }
   return FindFrameAtCenter(frames, prev) !=
          FindFrameAtCenter(frames, incoming);
+}
+
+namespace {
+
+constexpr float kRuleLevelTol = 2.0f;
+constexpr float kWallCoverTol = 1.0f;
+
+std::vector<float> DistinctRuleLevels(const std::vector<CFX_FloatRect>& rules,
+                                      bool horizontal) {
+  std::vector<float> coords;
+  coords.reserve(rules.size());
+  for (const CFX_FloatRect& rule : rules) {
+    const CFX_FloatRect r = Normalized(rule);
+    coords.push_back(horizontal ? (r.bottom + r.top) * 0.5f
+                                : (r.left + r.right) * 0.5f);
+  }
+  std::sort(coords.begin(), coords.end());
+  std::vector<float> distinct;
+  for (float v : coords) {
+    if (distinct.empty() || v - distinct.back() > kRuleLevelTol) {
+      distinct.push_back(v);
+    } else {
+      distinct.back() = (distinct.back() + v) * 0.5f;
+    }
+  }
+  return distinct;
+}
+
+// |min_overlap| is how far a stroke must enter the band before it is a wall.
+// Touching the shared edge (or stopping within a point of it) is the junction
+// where a rule ends on the divider. Counting that as cover closes header bands
+// that are actually open, so horizontal merges (colspan) are missed.
+bool RangesOverlap(float a0, float a1, float b0, float b1, float min_overlap) {
+  const float lo_a = std::min(a0, a1);
+  const float hi_a = std::max(a0, a1);
+  const float lo_b = std::min(b0, b1);
+  const float hi_b = std::max(b0, b1);
+  return std::min(hi_a, hi_b) - std::max(lo_a, lo_b) > min_overlap;
+}
+
+bool HasVerticalWall(const TableFrame& frame,
+                     const std::vector<float>& h_levels,
+                     const std::vector<float>& v_levels,
+                     size_t row,
+                     size_t col_after) {
+  if (col_after == 0 || col_after + 1 > v_levels.size() ||
+      row + 1 >= h_levels.size()) {
+    return false;
+  }
+  const float x = v_levels[col_after];
+  const float band_top = h_levels[row];
+  const float band_bottom = h_levels[row + 1];
+  for (const CFX_FloatRect& raw : frame.vertical_rules) {
+    const CFX_FloatRect r = Normalized(raw);
+    const float vx = (r.left + r.right) * 0.5f;
+    if (std::fabs(vx - x) > kRuleLevelTol) {
+      continue;
+    }
+    if (RangesOverlap(r.bottom, r.top, band_bottom, band_top, kWallCoverTol)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool HasHorizontalWall(const TableFrame& frame,
+                       const std::vector<float>& h_levels,
+                       const std::vector<float>& v_levels,
+                       size_t row_after,
+                       size_t col) {
+  if (row_after == 0 || row_after + 1 > h_levels.size() ||
+      col + 1 >= v_levels.size()) {
+    return false;
+  }
+  const float y = h_levels[row_after];
+  const float band_left = v_levels[col];
+  const float band_right = v_levels[col + 1];
+  for (const CFX_FloatRect& raw : frame.horizontal_rules) {
+    const CFX_FloatRect r = Normalized(raw);
+    const float hy = (r.bottom + r.top) * 0.5f;
+    if (std::fabs(hy - y) > kRuleLevelTol) {
+      continue;
+    }
+    if (RangesOverlap(r.left, r.right, band_left, band_right, kWallCoverTol)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+}  // namespace
+
+RuledCellGrid BuildRuledCellGrid(const TableFrame& frame) {
+  RuledCellGrid grid;
+  grid.h_levels = DistinctRuleLevels(frame.horizontal_rules, /*horizontal=*/true);
+  grid.v_levels = DistinctRuleLevels(frame.vertical_rules, /*horizontal=*/false);
+  std::sort(grid.h_levels.begin(), grid.h_levels.end(),
+            [](float a, float b) { return a > b; });
+  std::sort(grid.v_levels.begin(), grid.v_levels.end());
+  if (grid.h_levels.size() < 2 || grid.v_levels.size() < 2) {
+    return grid;
+  }
+
+  const size_t rows = grid.h_levels.size() - 1;
+  const size_t cols = grid.v_levels.size() - 1;
+  DisjointSets sets(rows * cols);
+  auto slot = [cols](size_t r, size_t c) { return r * cols + c; };
+
+  for (size_t r = 0; r < rows; ++r) {
+    for (size_t c = 0; c + 1 < cols; ++c) {
+      if (!HasVerticalWall(frame, grid.h_levels, grid.v_levels, r, c + 1)) {
+        sets.Union(slot(r, c), slot(r, c + 1));
+      }
+    }
+  }
+  for (size_t r = 0; r + 1 < rows; ++r) {
+    for (size_t c = 0; c < cols; ++c) {
+      if (!HasHorizontalWall(frame, grid.h_levels, grid.v_levels, r + 1, c)) {
+        sets.Union(slot(r, c), slot(r + 1, c));
+      }
+    }
+  }
+
+  struct Bounds {
+    size_t r0 = 0;
+    size_t r1 = 0;
+    size_t c0 = 0;
+    size_t c1 = 0;
+    size_t count = 0;
+    bool init = false;
+  };
+  std::vector<Bounds> groups(rows * cols);
+  for (size_t r = 0; r < rows; ++r) {
+    for (size_t c = 0; c < cols; ++c) {
+      Bounds& b = groups[sets.Find(slot(r, c))];
+      if (!b.init) {
+        b.r0 = b.r1 = r;
+        b.c0 = b.c1 = c;
+        b.count = 1;
+        b.init = true;
+      } else {
+        b.r0 = std::min(b.r0, r);
+        b.r1 = std::max(b.r1, r);
+        b.c0 = std::min(b.c0, c);
+        b.c1 = std::max(b.c1, c);
+        ++b.count;
+      }
+    }
+  }
+
+  std::vector<char> atomic(rows * cols, 0);
+  for (size_t i = 0; i < groups.size(); ++i) {
+    const Bounds& b = groups[i];
+    if (!b.init) {
+      continue;
+    }
+    const size_t area = (b.r1 - b.r0 + 1) * (b.c1 - b.c0 + 1);
+    if (b.count != area) {
+      for (size_t r = b.r0; r <= b.r1; ++r) {
+        for (size_t c = b.c0; c <= b.c1; ++c) {
+          if (sets.Find(slot(r, c)) == i) {
+            atomic[slot(r, c)] = 1;
+          }
+        }
+      }
+    }
+  }
+
+  std::vector<char> emitted_root(rows * cols, 0);
+  for (size_t r = 0; r < rows; ++r) {
+    for (size_t c = 0; c < cols; ++c) {
+      if (atomic[slot(r, c)]) {
+        grid.cells.push_back(RuledCell{r, c, 1, 1});
+        continue;
+      }
+      const size_t root = sets.Find(slot(r, c));
+      if (emitted_root[root]) {
+        continue;
+      }
+      emitted_root[root] = 1;
+      const Bounds& b = groups[root];
+      grid.cells.push_back(
+          RuledCell{b.r0, b.c0, b.r1 - b.r0 + 1, b.c1 - b.c0 + 1});
+    }
+  }
+  return grid;
 }
 
 }  // namespace cpdf_textpage_table_frame

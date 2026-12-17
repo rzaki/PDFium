@@ -14,6 +14,8 @@
 #include <memory>
 #include <optional>
 #include <vector>
+#include "core/fpdftext/cpdf_textpage_columns.h"
+#include "core/fpdftext/cpdf_textpage_table_frame.h"
 
 #include "core/fpdfapi/page/cpdf_pageobjectholder.h"
 #include "core/fxcrt/data_vector.h"
@@ -145,11 +147,33 @@ class CPDF_TextPage {
   const std::vector<CFX_FloatRect>& table_frames() const {
     return table_frames_;
   }
+  // Full ruled grids (bounds + merged H/V rules) parallel to |table_frames_|.
+  // Read-only for Markdown / layout post-passes; does not affect emission.
+  const std::vector<cpdf_textpage_table_frame::TableFrame>& table_frame_grids()
+      const {
+    return table_frame_grids_;
+  }
   // True when |prev| and |incoming| (page space) are separated by a table-frame
   // boundary: their centers fall in different frames, or only one is inside a
   // frame.
   bool TableBoundaryBetween(const CFX_FloatRect& prev,
                             const CFX_FloatRect& incoming) const;
+
+  // LEG-043: a scanned page has no native text. The Markdown/text body stays
+  // empty; callers read this flag and escalate to OCR instead of treating the
+  // empty extract as a parser failure.
+  enum class TextLayerKind : uint8_t {
+    kHasNativeText,
+    kImageOnly,
+    kEmpty,
+  };
+  TextLayerKind text_layer_kind() const { return text_layer_kind_; }
+
+  // LEG-053: line-sized soft-mask labels and diagram images that carry visible
+  // text as pixels. Not written into the extracted line.
+  const std::vector<CFX_FloatRect>& graphic_label_bounds() const {
+    return graphic_label_bounds_;
+  }
 
  private:
   struct OrphanMark {
@@ -200,10 +224,14 @@ class CPDF_TextPage {
                                  const CFX_Matrix& form_matrix,
                                  std::vector<PendingTextObject>* out) const;
   void BreakLineAtColumnBoundary();
+  // Closes the temp line and appends a generated newline. Does not flush
+  // text_objects_. Comb cells and column breaks both use this.
+  void FinishCellLine();
   void CollectTableFrames();
   void CollectRuleCandidates(const CPDF_PageObjectHolder* holder,
                              const CFX_Matrix& form_matrix,
                              std::vector<CFX_FloatRect>* candidates) const;
+  void CollectGraphicLabels();
   void ProcessFormObject(CPDF_FormObject* pFormObj,
                          const CFX_Matrix& form_matrix);
   void ProcessTextObject(const TransformedTextObject& obj);
@@ -213,31 +241,59 @@ class CPDF_TextPage {
                          CPDF_PageObjectHolder::const_iterator ObjPos);
   GenerateCharacter ProcessInsertObject(const CPDF_TextObject* pObj,
                                         const CFX_Matrix& form_matrix);
+  // True when a line break before `pObj` must be suppressed because the
+  // incoming glyph continues an Arabic word on the current temp line.
+  bool ShouldSuppressArabicLineBreak(wchar_t curChar,
+                                     const CPDF_TextObject* pObj,
+                                     const CFX_Matrix& form_matrix,
+                                     const CFX_PointF& pos,
+                                     const CFX_PointF& incoming_display_origin,
+                                     const CharInfo* last_temp_char,
+                                     bool table_boundary);
+  bool IsHorizontalBaselineBreak(const CPDF_TextObject* pObj,
+                                 const CPDF_TextObject::Item& prev_item,
+                                 size_t prev_item_count,
+                                 const CFX_PointF& pos,
+                                 float last_width,
+                                 float this_width,
+                                 const CFX_Matrix& prev_reverse,
+                                 const CFX_Matrix& form_matrix) const;
   // Returns whether to continue or not.
   bool ProcessGenerateCharacter(GenerateCharacter type,
                                 const CPDF_TextObject* text_object,
                                 const CFX_Matrix& form_matrix);
+  // Extends the last non-generated temp glyph over an omitted glyph's box and,
+  // when a generated space sits between them and they touch, drops that space.
+  void MergeOmittedGlyphIntoPrevious(const CFX_FloatRect& char_box,
+                                     float display_font_size);
   void ProcessTextObjectItems(CPDF_TextObject* text_object,
                               const CFX_Matrix& form_matrix,
-                              const CFX_Matrix& matrix);
+                              const CFX_Matrix& matrix,
+                              const std::vector<size_t>& item_indexes);
   const CharInfo* GetPrevCharInfo() const;
   std::optional<CharInfo> GenerateCharInfo(wchar_t unicode,
                                            const CFX_Matrix& form_matrix);
   bool IsSameAsPreTextObject(CPDF_TextObject* pTextObj,
                              const CPDF_PageObjectHolder* pObjList,
                              CPDF_PageObjectHolder::const_iterator iter) const;
+  // LEG-020: True when `incoming` repeats a recently queued text object that
+  // came from another placement of the same Form XObject, drawn at (nearly)
+  // the same page position.
+  bool IsRepeatedFormPlacement(const TransformedTextObject& incoming) const;
   bool IsSameTextObject(CPDF_TextObject* pTextObj1,
                         CPDF_TextObject* pTextObj2) const;
   void CloseTempLine();
   cpdf_textpage_diacritic_anchor::DiacriticAnchorOptions
   ConsumePendingOrphanMark();
   void SortTempLineByVisualX(
+      const CFX_Matrix& line_display_matrix,
       cpdf_textpage_diacritic_anchor::DiacriticAnchorOptions* anchor_options);
   void CollapseConsecutiveTempSpaces(
       cpdf_textpage_diacritic_anchor::DiacriticAnchorOptions* anchor_options);
-  void CaptureTrailingOrphanMark();
+  void CaptureTrailingOrphanMark(const CFX_Matrix& line_display_matrix);
   void EmitTempLineByBidiOrder();
-  MarkedContentState PreMarkedContent(const CPDF_TextObject* pTextObj);
+  MarkedContentState PreMarkedContent(const CPDF_TextObject* pTextObj,
+                                      const CFX_Matrix& form_matrix);
   void ProcessMarkedContent(const TransformedTextObject& obj);
   void FindPreviousTextObject();
   void AddCharInfoByLRDirection(wchar_t wChar, const CharInfo& info);
@@ -272,12 +328,24 @@ class CPDF_TextPage {
   bool rtl_context_on_page_ = false;
   std::vector<CFX_FloatRect> sel_rects_;
   std::vector<TransformedTextObject> text_objects_;
+  // LEG-052: one-glyph Arabic letters kept in the Y-queue despite a 3-6pt
+  // baseline shift. Only those glyphs are reordered; ordinary letters that
+  // sit a few points off their neighbor (LEG-022) are not.
+  std::vector<const CPDF_TextObject*> isolated_drift_glyphs_;
   std::vector<CFX_FloatRect> table_frames_;
   // Per entry of |table_frames_|: number of merged horizontal rules.
   std::vector<size_t> table_frame_horizontal_rules_;
+  // LEG-015: Full ruled-frame grids (bounds + merged H/V rules) for cell-scoped
+  // partitioning of multi-row, multi-column ruled tables.
+  std::vector<cpdf_textpage_table_frame::TableFrame> table_frame_grids_;
   TextOrientation textline_dir_ = TextOrientation::kUnknown;
   CFX_FloatRect curline_rect_;
   std::unique_ptr<pdfium_font_decoder::CPDF_FontDecoderAdapter> font_decoder_;
+  //LEG-015E
+  std::vector<cpdf_textpage_columns::HorizontalRuleSegment> horizontal_rule_segments_;
+  // LEG-043 / LEG-053.
+  TextLayerKind text_layer_kind_ = TextLayerKind::kEmpty;
+  std::vector<CFX_FloatRect> graphic_label_bounds_;
 };
 
 #endif  // CORE_FPDFTEXT_CPDF_TEXTPAGE_H_

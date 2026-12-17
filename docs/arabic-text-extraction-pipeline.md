@@ -417,6 +417,27 @@ CMake option `PDFIUM_ARABIC_EXTRACT_SHADDA` (default **ON**):
 - **ON:** `U+0651` emitted normally when bound.
 - **OFF:** `ShouldEmitExtractedChar()` drops shadda in `AddCharInfoByLRDirection` / `AddCharInfoByRLDirection`.
 
+### 5.7 Partial or shifted `/ToUnicode` (LEG-016)
+
+Some producers (Adobe PDF Library / iTextSharp Word subsets, e.g. `SimplifiedArabic` as `Type0` / `Identity-H`) write a `/ToUnicode` CMap that maps letter glyphs to `U+0020`, names the wrong letter for some glyphs, and maps the justification kashida to alef. The following guards address this; none changes a font whose `/ToUnicode` and outline already agree.
+
+- **Kashida fragment** (`CPDF_FontDecoderAdapter::IsKashidaFragment`): `/ToUnicode` names an alef but the glyph outline is smaller than 0.3 em. `ResolveDisplayCharacter` returns empty, so the glyph is skipped and the previous box is extended over its advance (no invented word space, no `ااااا` runs).
+- **Dot refinement** (`RefineByDots`): the 32×32 raster in `SystemFontOutlineMatcher` cannot see dots, so ba/ta/tha/nun/ya (and jim/ha/kha, fa/qaf, ...) were confused. When `/ToUnicode` and the outline disagree on a fuzzy raster match, dots drawn on the outline (`CountOutlineDots`: small same-winding contours above or below the body; counters wind the other way) pick the family member that fits. A weak raster match (distance above 16) that only swaps a dot variant is dropped and `/ToUnicode` stays. Zero detected dots are never used as evidence, because dots can fuse with the body. Exact contour signature and per-font confirmed GID matches (`raster_distance < 0`) bypass fuzzy dot second-guessing.
+- **Explicit empty destinations** (`CPDF_ToUnicodeMap::IsExplicitlyEmpty`): a `<code> <>` entry marks a cluster-continuation glyph. `ProcessTextObjectItems` skips it like an omitted glyph instead of emitting a Tier-4 `[UNRESOLVED…]` placeholder.
+- **Per-font GID trust isolation & Simplified Arabic GSUB closure** (`SystemFontOutlineMatcher`, `DeriveGsubSingleLetterGids`):
+  - Reference face GID trust (`trusted_faces_by_font_`) is tracked strictly per `font_obj_num` (never as a page-global boolean), and bold reference faces load with `,Bold` in their name so `CFX_FontMapper::FindSubstFont` does not reset weight to normal. This prevents a second font on the same page (e.g. `TimesNewRomanPSMT` alongside `SimplifiedArabic`) from contaminating `ReferenceOmitsGlyph`, and prevents omitted justification stretchers (e.g. Times New Roman `0x0467`) from being hijacked by another face's tatweel raster.
+  - `Simplified Arabic` (regular and bold) is indexed alongside `Times New Roman` and `Arial`, with exact contour signatures and an OpenType `GSUB` single/alternate-substitution closure (`LookupType 1`, `3`, and `7` `ExtensionSubst`) seeded from Arabic `cmap` GIDs so contextual medial/final alternates (e.g. `0x02A8` final waw, `0x02B7` medial shin) resolve cleanly without adding cross-font fuzzy rasters.
+- **Non-empty-outline `<0020>` fallback** (`CPDF_FontDecoderAdapter::ResolveBlankGlyphFallback`): if a glyph mapped to `U+0020` / `U+00A0` / `U+FFFD` has non-empty contours and misses the system reference matcher, the adapter checks (1) reverse lookup in the embedded face's own Unicode `cmap` and (2) exact `OutlineSignatureIndex` consistency against non-blank single-codepoint mappings within the same `CPDF_Font`. Real empty-contour spaces are never modified.
+- **Invariants**: skipped glyphs take the same empty-result path as `ShouldDropOmittedGlyph`, so `char_list_`, `text_buf_` and `char_indices_` stay 1:1 (`LEG-022`). `ApplyDisplayConflictPolicy` and the `LEG-005`/`011`/`012` tests are unchanged.
+
+### 5.8 Marked-content `/ActualText` BiDi direction and slot layout (LEG-017)
+
+PDF `/ActualText` strings are always stored in logical Unicode order (ISO 32000-1 §14.9.4), whereas `CloseTempLine()` sorts glyphs by ascending visual X (`SortTempLineByVisualX`) and `BuildLineEmitPlan()` reverses RTL segments back into logical order. Previously, `CPDF_TextPage::ProcessMarkedContent` called `IsRightToLeft(*pTextObj)` on the underlying font/charcodes, so Arabic `/ActualText` backed by a Latin font (`Helvetica`, Variant A) or a `Type0` font without `/ToUnicode` (Variant C) received left-to-right `char_box`es and came out reversed.
+
+- **Direction from `/ActualText`**: `GetActualTextFromContentMarks` reads the innermost mark dictionary that carries `"ActualText"` (so nested `/MCID` marks cannot clear it), and both `ProcessMarkedContent` and `IsRightToLeft` / `ObjectUnicodeText` inspect `/ActualText` before falling back to glyph charcodes. Any `/ActualText` with strong RTL sets `rtl_context_on_page_ = true`; LTR `/ActualText` leaves page direction untouched.
+- **BiDi-inverse visual X slots & diacritic clustering**: combining marks share their preceding base's visual `char_box`, and when `/ActualText` contains strong RTL, logical segments are mapped to visual X slots as the exact inverse of `BuildLineEmitPlan` (RTL and RTL-context neutral segments laid out right-to-left, embedded Latin and digit runs left-to-right within their sub-span, `LEG-008` neutral-between-LTR-and-RTL honored).
+- **Logical brackets (`LEG-009`)**: RTL `/ActualText` `CharInfo`s set `pre_mirrored = true` so `AddCharInfoByRLDirection` does not invert already-logical parentheses/brackets.
+
 ---
 
 ## Appendix A — End-to-end data flow diagram

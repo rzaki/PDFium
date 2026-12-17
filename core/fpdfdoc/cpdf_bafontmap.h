@@ -25,7 +25,15 @@ class CPDF_BAFontMap final : public IPVT_FontMap {
   CPDF_BAFontMap(CPDF_Document* document,
                  RetainPtr<CPDF_Dictionary> pAnnotDict,
                  const ByteString& sAPType);
+  CPDF_BAFontMap(CPDF_Document* document,
+                 RetainPtr<CPDF_Dictionary> pAnnotDict,
+                 const ByteString& sAPType,
+                 RetainPtr<CPDF_Font> default_font,
+                 const ByteString& default_font_name);
   ~CPDF_BAFontMap() override;
+
+  // Populates |font_res_dict| with all fonts currently tracked by this map.
+  void PopulateResourceFontDict(CPDF_Dictionary* font_res_dict) const;
 
   // IPVT_FontMap:
   RetainPtr<CPDF_Font> GetPDFFont(int32_t nFontIndex) override;
@@ -84,6 +92,7 @@ class CPDF_BAFontMap final : public IPVT_FontMap {
   RetainPtr<CPDF_Font> default_font_;
   ByteString default_font_name_;
   const ByteString ap_type_;
+  const bool auto_add_to_annot_dict_ = true;
 };
 
 #endif  // CORE_FPDFDOC_CPDF_BAFONTMAP_H_

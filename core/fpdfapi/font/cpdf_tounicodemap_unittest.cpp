@@ -376,6 +376,29 @@ TEST(CPDFToUnicodeMapTest, InsertIntoMaps) {
   }
 }
 
+TEST(CPDFToUnicodeMapTest, EmptyDestinationIsExplicitlyEmpty) {
+  // A producer lists the glyphs that continue a cluster with `<>`.
+  static constexpr uint8_t kInput[] =
+      "3 beginbfchar<01><0627><02><><03><0020>endbfchar";
+  CPDF_ToUnicodeMap map(pdfium::MakeRetain<CPDF_Stream>(kInput));
+  EXPECT_EQ(L"\x0627", map.Lookup(0x01));
+  EXPECT_TRUE(map.Lookup(0x02).IsEmpty());
+  EXPECT_FALSE(map.IsExplicitlyEmpty(0x01));
+  EXPECT_TRUE(map.IsExplicitlyEmpty(0x02));
+  EXPECT_FALSE(map.IsExplicitlyEmpty(0x03));
+  // A code that is not listed at all is unmapped, not empty.
+  EXPECT_FALSE(map.IsExplicitlyEmpty(0x04));
+}
+
+TEST(CPDFToUnicodeMapTest, EmptyDestinationInRangeArray) {
+  static constexpr uint8_t kInput[] =
+      "1 beginbfrange<10><12>[<0627><><0628>]endbfrange";
+  CPDF_ToUnicodeMap map(pdfium::MakeRetain<CPDF_Stream>(kInput));
+  EXPECT_EQ(L"\x0627", map.Lookup(0x10));
+  EXPECT_TRUE(map.IsExplicitlyEmpty(0x11));
+  EXPECT_EQ(L"\x0628", map.Lookup(0x12));
+}
+
 TEST(CPDFToUnicodeMapTest, NonBmpUnicodeLookup) {
   static constexpr uint8_t kInput[] = "1 beginbfchar<01><d841de76>endbfchar";
   CPDF_ToUnicodeMap map(pdfium::MakeRetain<CPDF_Stream>(kInput));

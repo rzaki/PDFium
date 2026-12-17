@@ -29,6 +29,8 @@
 #include "core/fpdfapi/parser/fpdf_parser_decode.h"
 #include "core/fpdfapi/parser/fpdf_parser_utility.h"
 #include "core/fpdfdoc/cpdf_annot.h"
+#include "core/fpdfdoc/cpdf_arabic_shaping.h"
+#include "core/fpdfdoc/cpdf_bafontmap.h"
 #include "core/fpdfdoc/cpdf_color_utils.h"
 #include "core/fpdfdoc/cpdf_defaultappearance.h"
 #include "core/fpdfdoc/cpdf_formfield.h"
@@ -79,18 +81,54 @@ ByteString GetPDFWordString(IPVT_FontMap* font_map,
 
   ByteString word_string;
   uint32_t char_code = pdf_font->CharCodeFromUnicode(word);
-  if (char_code != CPDF_Font::kInvalidCharCode) {
+  if (char_code != CPDF_Font::kInvalidCharCode &&
+      (!pdf_font->IsCIDFont() || char_code != 0)) {
     pdf_font->AppendChar(&word_string, char_code);
   }
   return word_string;
 }
 
-ByteString GetWordRenderString(ByteStringView words) {
+ByteString GetWordRenderString(IPVT_FontMap* font_map,
+                               int32_t font_index,
+                               ByteStringView words) {
   if (words.IsEmpty()) {
     return ByteString();
   }
+  RetainPtr<CPDF_Font> pdf_font =
+      font_map ? font_map->GetPDFFont(font_index) : nullptr;
+  if (pdf_font && pdf_font->IsCIDFont()) {
+    return PDF_HexEncodeString(words) + " Tj\n";
+  }
   return PDF_EncodeString(words) + " Tj\n";
 }
+
+class BAFontMapProvider final : public CPVT_VariableText::Provider {
+ public:
+  explicit BAFontMapProvider(IPVT_FontMap* font_map)
+      : CPVT_VariableText::Provider(font_map) {}
+  ~BAFontMapProvider() override = default;
+
+  int GetCharWidth(int32_t nFontIndex, uint16_t word) override {
+    RetainPtr<CPDF_Font> pPDFFont = GetFontMap()->GetPDFFont(nFontIndex);
+    if (!pPDFFont) {
+      return 0;
+    }
+    int32_t charcode = GetFontMap()->CharCodeFromUnicode(nFontIndex, word);
+    if (charcode < 0) {
+      return 0;
+    }
+    return pPDFFont->GetCharWidthF(static_cast<uint32_t>(charcode));
+  }
+
+  int32_t GetWordFontIndex(uint16_t word,
+                           FX_Charset charset,
+                           int32_t nFontIndex) override {
+    if (charset == FX_Charset::kDefault) {
+      charset = GetFontMap()->CharSetFromUnicode(word, charset);
+    }
+    return GetFontMap()->GetWordFontIndex(word, charset, nFontIndex);
+  }
+};
 
 ByteString StringFromFontNameAndSize(const ByteString& font_name,
                                      float font_size) {
@@ -314,58 +352,63 @@ ByteString GenerateEditAP(IPVT_FontMap* font_map,
                           bool continuous,
                           uint16_t sub_word) {
   fxcrt::ostringstream edit_stream;
-  fxcrt::ostringstream line_stream;
   CFX_PointF old_point;
-  CFX_PointF new_point;
   int32_t current_font_index = -1;
-  CPVT_WordPlace oldplace;
-  ByteString words;
-  vt_iterator->SetAt(0);
-  while (vt_iterator->NextWord()) {
-    CPVT_WordPlace place = vt_iterator->GetWordPlace();
-    if (continuous) {
-      if (place.LineCmp(oldplace) != 0) {
-        if (!words.IsEmpty()) {
-          line_stream << GetWordRenderString(words.AsStringView());
-          edit_stream << line_stream.str();
-          line_stream.str("");
-          words.clear();
-        }
-        CPVT_Word word;
-        if (vt_iterator->GetWord(word)) {
-          new_point =
-              CFX_PointF(word.ptWord.x + offset.x, word.ptWord.y + offset.y);
-        } else {
-          CPVT_Line line;
-          vt_iterator->GetLine(line);
-          new_point =
-              CFX_PointF(line.ptLine.x + offset.x, line.ptLine.y + offset.y);
-        }
-        if (new_point != old_point) {
-          WritePoint(line_stream, new_point - old_point) << " Td\n";
-          old_point = new_point;
-        }
+
+  auto emit_line = [&](const std::vector<CPVT_Word>& line_words,
+                       const CFX_PointF& line_start) {
+    if (line_words.empty()) {
+      return;
+    }
+
+    std::vector<uint16_t> logical_chars;
+    logical_chars.reserve(line_words.size());
+    for (const auto& w : line_words) {
+      logical_chars.push_back(w.Word);
+    }
+
+    std::vector<fpdfdoc::VisualWordOrder> ordered;
+    if (sub_word == 0 && fpdfdoc::ContainsArabicOrRtl(logical_chars)) {
+      ordered = fpdfdoc::ReorderVisualLineWords(logical_chars);
+    } else {
+      ordered.reserve(line_words.size());
+      for (size_t i = 0; i < line_words.size(); ++i) {
+        ordered.push_back({i, line_words[i].Word});
       }
-      CPVT_Word word;
-      if (vt_iterator->GetWord(word)) {
+    }
+
+    if (continuous) {
+      if (line_start != old_point) {
+        WritePoint(edit_stream, line_start - old_point) << " Td\n";
+        old_point = line_start;
+      }
+      ByteString words;
+      for (const auto& entry : ordered) {
+        const CPVT_Word& word = line_words[entry.source_index];
         if (word.nFontIndex != current_font_index) {
           if (!words.IsEmpty()) {
-            line_stream << GetWordRenderString(words.AsStringView());
+            edit_stream << GetWordRenderString(font_map, current_font_index,
+                                               words.AsStringView());
             words.clear();
           }
-          line_stream << GetFontSetString(font_map, word.nFontIndex,
+          edit_stream << GetFontSetString(font_map, word.nFontIndex,
                                           word.fFontSize);
           current_font_index = word.nFontIndex;
         }
-        words +=
-            GetPDFWordString(font_map, current_font_index, word.Word, sub_word);
+        words += GetPDFWordString(font_map, current_font_index,
+                                  entry.visual_char, sub_word);
       }
-      oldplace = place;
+      if (!words.IsEmpty()) {
+        edit_stream << GetWordRenderString(font_map, current_font_index,
+                                           words.AsStringView());
+      }
     } else {
-      CPVT_Word word;
-      if (vt_iterator->GetWord(word)) {
-        new_point =
-            CFX_PointF(word.ptWord.x + offset.x, word.ptWord.y + offset.y);
+      for (size_t i = 0; i < ordered.size(); ++i) {
+        const CPVT_Word& cell_word =
+            line_words[std::min(i, line_words.size() - 1)];
+        const CPVT_Word& word = line_words[ordered[i].source_index];
+        const CFX_PointF new_point(cell_word.ptWord.x + offset.x,
+                                   cell_word.ptWord.y + offset.y);
         if (new_point != old_point) {
           WritePoint(edit_stream, new_point - old_point) << " Td\n";
           old_point = new_point;
@@ -376,14 +419,46 @@ ByteString GenerateEditAP(IPVT_FontMap* font_map,
           current_font_index = word.nFontIndex;
         }
         edit_stream << GetWordRenderString(
-            GetPDFWordString(font_map, current_font_index, word.Word, sub_word)
+            font_map, current_font_index,
+            GetPDFWordString(font_map, current_font_index,
+                             ordered[i].visual_char, sub_word)
                 .AsStringView());
       }
     }
+  };
+
+  CPVT_WordPlace oldplace;
+  std::vector<CPVT_Word> line_words;
+  CFX_PointF line_start;
+  bool has_line = false;
+  vt_iterator->SetAt(0);
+  while (vt_iterator->NextWord()) {
+    CPVT_WordPlace place = vt_iterator->GetWordPlace();
+    if (!has_line || place.LineCmp(oldplace) != 0) {
+      if (has_line) {
+        emit_line(line_words, line_start);
+        line_words.clear();
+      }
+      CPVT_Word word;
+      if (vt_iterator->GetWord(word)) {
+        line_start =
+            CFX_PointF(word.ptWord.x + offset.x, word.ptWord.y + offset.y);
+      } else {
+        CPVT_Line line;
+        vt_iterator->GetLine(line);
+        line_start =
+            CFX_PointF(line.ptLine.x + offset.x, line.ptLine.y + offset.y);
+      }
+      has_line = true;
+    }
+    CPVT_Word word;
+    if (vt_iterator->GetWord(word)) {
+      line_words.push_back(word);
+    }
+    oldplace = place;
   }
-  if (!words.IsEmpty()) {
-    line_stream << GetWordRenderString(words.AsStringView());
-    edit_stream << line_stream.str();
+  if (has_line) {
+    emit_line(line_words, line_start);
   }
   return ByteString(edit_stream);
 }
@@ -800,7 +875,8 @@ ByteString GenerateTextFieldAP(const CPDF_Dictionary* annot_dict,
   }
 
   vt.Initialize();
-  vt.SetText(value);
+  vt.SetText(sub_word == 0 ? fpdfdoc::ShapeArabicForDisplay(value.AsStringView())
+                           : value);
   vt.RearrangeAll();
   CFX_PointF offset;
   if (!is_multi_line) {
@@ -832,7 +908,7 @@ ByteString GenerateComboBoxAP(const CPDF_Dictionary* annot_dict,
   SetVtFontSize(font_size, vt);
 
   vt.Initialize();
-  vt.SetText(value);
+  vt.SetText(fpdfdoc::ShapeArabicForDisplay(value.AsStringView()));
   vt.RearrangeAll();
   CFX_FloatRect content_rect = vt.GetContentRect();
   CFX_PointF offset =
@@ -928,7 +1004,7 @@ ByteString GenerateListBoxAP(const CPDF_Dictionary* annot_dict,
           CFX_FloatRect(body_rect.left, 0.0f, body_rect.right, 0.0f));
       vt.SetFontSize(FXSYS_IsFloatZero(font_size) ? 12.0f : font_size);
       vt.Initialize();
-      vt.SetText(item);
+      vt.SetText(fpdfdoc::ShapeArabicForDisplay(item.AsStringView()));
       vt.RearrangeAll();
 
       const float item_height = vt.GetContentRect().Height();
@@ -1046,15 +1122,27 @@ bool GenerateFreeTextAP(CPDF_Document* doc, CPDF_Dictionary* annot_dict) {
   std::optional<DefaultAppearanceInfo> default_appearance_info =
       GetDefaultAppearanceInfo(annot_dict, form_dict);
   if (!default_appearance_info.has_value()) {
-    return false;
+    // Allow freshly created FreeText annotations (e.g. via
+    // FPDFPage_CreateAnnot + FPDFAnnot_SetStringValue) that do not have an
+    // explicit /DA yet to generate a valid appearance stream.
+    if (annot_dict->GetUnicodeTextFor(pdfium::annotation::kContents).IsEmpty()) {
+      return false;
+    }
+    default_appearance_info = DefaultAppearanceInfo{
+        .font_name = "Helv",
+        .font_size = 12.0f,
+        .text_color = CFX_Color(CFX_Color::Type::kGray, 0)};
   }
 
   RetainPtr<CPDF_Dictionary> dr_dict = form_dict->GetMutableDictFor("DR");
   if (!dr_dict) {
-    return false;
+    dr_dict = form_dict->SetNewFor<CPDF_Dictionary>("DR");
   }
 
   RetainPtr<CPDF_Dictionary> dr_font_dict = dr_dict->GetMutableDictFor("Font");
+  if (!dr_font_dict) {
+    dr_font_dict = dr_dict->SetNewFor<CPDF_Dictionary>("Font");
+  }
   if (!ValidateFontResourceDict(dr_font_dict.Get())) {
     return false;
   }
@@ -1094,19 +1182,33 @@ bool GenerateFreeTextAP(CPDF_Document* doc, CPDF_Dictionary* annot_dict) {
     appearance_stream << "q\n" << border_stream << "Q\n";
   }
 
-  CPVT_FontMap map(doc, nullptr, std::move(default_font), font_name);
-  CPVT_VariableText::Provider provider(&map);
+  CPDF_BAFontMap map(doc, pdfium::WrapRetain(annot_dict), "N",
+                     std::move(default_font), font_name);
+  BAFontMapProvider provider(&map);
   CPVT_VariableText vt(&provider);
+
+  const WideString raw_contents =
+      annot_dict->GetUnicodeTextFor(pdfium::annotation::kContents);
+  const bool is_multi_line =
+      raw_contents.Contains(L'\n') || raw_contents.Contains(L'\r');
 
   vt.SetPlateRect(body_rect);
   vt.SetAlignment(annot_dict->GetIntegerFor("Q"));
   SetVtFontSize(default_appearance_info.value().font_size, vt);
+  if (is_multi_line) {
+    vt.SetMultiLine(true);
+    vt.SetAutoReturn(true);
+  }
 
   vt.Initialize();
-  vt.SetText(annot_dict->GetUnicodeTextFor(pdfium::annotation::kContents));
+  vt.SetText(fpdfdoc::ShapeArabicForDisplay(raw_contents.AsStringView()));
   vt.RearrangeAll();
   const CFX_FloatRect content_rect = vt.GetContentRect();
-  CFX_PointF offset(0.0f, (content_rect.Height() - body_rect.Height()) / 2.0f);
+  CFX_PointF offset;
+  if (!is_multi_line) {
+    offset = CFX_PointF(0.0f, (content_rect.Height() - body_rect.Height()) /
+                                  2.0f);
+  }
   const ByteString body =
       GenerateEditAP(vt.GetProvider()->GetFontMap(), vt.GetIterator(), offset,
                      /*continuous=*/true, /*sub_word=*/0);
@@ -1125,6 +1227,7 @@ bool GenerateFreeTextAP(CPDF_Document* doc, CPDF_Dictionary* annot_dict) {
   auto graphics_state_dict = GenerateExtGStateDict(*annot_dict, "Normal");
   auto resource_font_dict =
       GenerateResourceFontDict(doc, font_name, font_dict->GetObjNum());
+  map.PopulateResourceFontDict(resource_font_dict.Get());
   auto resource_dict = GenerateResourcesDict(
       doc, std::move(graphics_state_dict), std::move(resource_font_dict));
   GenerateAndSetAPDict(doc, annot_dict, &appearance_stream,
@@ -1495,7 +1598,6 @@ void CPDF_GenerateAP::GenerateFormAP(CPDF_Document* doc,
   RetainPtr<CPDF_Dictionary> ap_dict =
       annot_dict->GetOrCreateDictFor(pdfium::annotation::kAP);
   RetainPtr<CPDF_Stream> normal_stream = ap_dict->GetMutableStreamFor("N");
-  RetainPtr<CPDF_Dictionary> resources_dict;
   if (normal_stream) {
     RetainPtr<CPDF_Dictionary> stream_dict = normal_stream->GetMutableDict();
     const bool cloned =
@@ -1506,7 +1608,6 @@ void CPDF_GenerateAP::GenerateFormAP(CPDF_Document* doc,
         return;
       }
     }
-    resources_dict = stream_dict->GetMutableDictFor("Resources");
   } else {
     normal_stream =
         doc->NewIndirect<CPDF_Stream>(pdfium::MakeRetain<CPDF_Dictionary>());
@@ -1515,9 +1616,9 @@ void CPDF_GenerateAP::GenerateFormAP(CPDF_Document* doc,
 
   const float font_size = default_appearance_info.value().font_size;
   const CFX_Color& text_color = default_appearance_info.value().text_color;
-  CPVT_FontMap map(doc, std::move(resources_dict), std::move(default_font),
-                   font_name);
-  CPVT_VariableText::Provider provider(&map);
+  CPDF_BAFontMap map(doc, pdfium::WrapRetain(annot_dict), "N",
+                     std::move(default_font), font_name);
+  BAFontMapProvider provider(&map);
   switch (type) {
     case CPDF_GenerateAP::kTextField: {
       CPVT_VariableText vt(&provider);
@@ -1560,11 +1661,15 @@ void CPDF_GenerateAP::GenerateFormAP(CPDF_Document* doc,
 
   const bool cloned =
       CloneResourcesDictIfMissingFromStream(stream_dict, dr_dict);
-  if (cloned) {
-    return;
+  if (!cloned) {
+    ValidateOrCreateFontResources(doc, stream_dict, font_dict, font_name);
   }
-
-  ValidateOrCreateFontResources(doc, stream_dict, font_dict, font_name);
+  if (RetainPtr<CPDF_Dictionary> final_res =
+          stream_dict->GetOrCreateDictFor("Resources")) {
+    RetainPtr<CPDF_Dictionary> final_font_res =
+        final_res->GetOrCreateDictFor("Font");
+    map.PopulateResourceFontDict(final_font_res.Get());
+  }
 }
 
 // static

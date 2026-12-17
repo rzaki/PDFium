@@ -9,6 +9,8 @@
 
 #include <map>
 #include <optional>
+#include <set>
+#include <utility>
 #include <vector>
 
 #include "core/fxcrt/fx_string.h"
@@ -26,6 +28,16 @@ class CPDF_ToUnicodeMap {
 
   WideString Lookup(uint32_t charcode) const;
   uint32_t ReverseLookup(wchar_t unicode) const;
+
+  // True when the CMap lists `charcode` with an empty destination (`<code>
+  // <>`) and gives it no other value. Producers write this for glyphs that
+  // continue a cluster whose text sits on the first glyph, so the glyph is
+  // intentionally textless rather than unmapped (LEG-016).
+  bool IsExplicitlyEmpty(uint32_t charcode) const;
+
+  // Returns all single-codepoint (charcode -> unicode) mappings stored in the
+  // CMap. Multi-codepoint ligatures and empty destinations are excluded.
+  std::vector<std::pair<uint32_t, wchar_t>> GetSingleCharMappings() const;
 
   size_t GetUnicodeCountByCharcodeForTesting(uint32_t charcode) const;
 
@@ -64,6 +76,8 @@ class CPDF_ToUnicodeMap {
   // Similar to `map_`, if there is a key collision, then this stores the lowest
   // value.
   std::map<uint32_t, uint32_t> reverse_map_;
+  // Character codes whose CMap destination was empty.
+  std::set<uint32_t> empty_codes_;
 
   UnownedPtr<const CPDF_CID2UnicodeMap> base_map_;
   std::vector<WideString> multi_char_vec_;

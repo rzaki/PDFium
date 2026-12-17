@@ -10,6 +10,7 @@
 #include <array>
 #include <memory>
 #include <set>
+#include <sstream>
 #include <utility>
 #include <vector>
 
@@ -36,15 +37,21 @@
 #include "core/fxcrt/containers/contains.h"
 #include "core/fxcrt/fixed_size_data_vector.h"
 #include "core/fxcrt/fx_codepage.h"
+#include "core/fxcrt/fx_extension.h"
 #include "core/fxcrt/fx_memory.h"
 #include "core/fxcrt/fx_safe_types.h"
+#include "core/fxcrt/fx_string_wrappers.h"
+#include "core/fxcrt/numerics/safe_conversions.h"
 #include "core/fxcrt/scoped_set_insertion.h"
 #include "core/fxcrt/span.h"
+#include "core/fxcrt/utf16.h"
+#include "core/fxge/cfx_face.h"
 #include "core/fxge/cfx_font.h"
 #include "core/fxge/cfx_fontmapper.h"
 #include "core/fxge/cfx_substfont.h"
 #include "core/fxge/cfx_unicodeencoding.h"
 #include "core/fxge/fx_font.h"
+#include "core/fxge/fx_fontencoding.h"
 
 namespace {
 
@@ -542,10 +549,218 @@ RetainPtr<CPDF_Font> CPDF_DocPageData::AddStandardFont(
   return GetStandardFont(mutable_name, pEncoding);
 }
 
+RetainPtr<CPDF_Font> CPDF_DocPageData::AddArabicCompositeFont(CFX_Font* font) {
+  RetainPtr<CFX_Face> face = font->GetFace();
+  pdfium::span<const uint8_t> font_data = font->GetFontSpan();
+  if (!face || face->GetGlyphCount() <= 0 || font_data.empty()) {
+    return nullptr;
+  }
+
+  face->SelectCharMap(fxge::FontEncoding::kUnicode);
+  auto raw_entries = face->GetCharCodesAndIndices(0xFFFF);
+  std::vector<CFX_Face::CharCodeAndIndex> entries;
+  entries.reserve(raw_entries.size());
+  for (const auto& entry : raw_entries) {
+    if (entry.char_code == 0 || entry.char_code > 0xFFFF ||
+        pdfium::IsHighSurrogate(entry.char_code) ||
+        pdfium::IsLowSurrogate(entry.char_code) || entry.glyph_index == 0 ||
+        entry.glyph_index > 0xFFFF) {
+      continue;
+    }
+    entries.push_back(entry);
+    if (entries.size() >= 0xFFFE) {
+      break;
+    }
+  }
+  if (entries.empty()) {
+    return nullptr;
+  }
+
+  ByteString basefont = font->GetFamilyName();
+  basefont.Replace(" ", "");
+  if (basefont.IsEmpty()) {
+    basefont = CFX_Font::kUntitledFontName;
+  }
+  if (font->IsBold() && font->IsItalic()) {
+    basefont += ",BoldItalic";
+  } else if (font->IsBold()) {
+    basefont += ",Bold";
+  } else if (font->IsItalic()) {
+    basefont += ",Italic";
+  }
+
+  const int flags = CalculateFlags(font->IsBold(), font->IsItalic(),
+                                   font->IsFixedWidth(), false, false, false);
+  const int italicangle = font->GetSubstFontItalicAngle();
+  const FX_RECT bbox = font->GetBBox().value_or(FX_RECT());
+  auto pBBox = pdfium::MakeRetain<CPDF_Array>();
+  pBBox->AppendNew<CPDF_Number>(bbox.left);
+  pBBox->AppendNew<CPDF_Number>(bbox.bottom);
+  pBBox->AppendNew<CPDF_Number>(bbox.right);
+  pBBox->AppendNew<CPDF_Number>(bbox.top);
+  const int32_t stem_v = font->GetSubstFont()
+                             ? font->GetSubstFont()->weight_ / 5
+                             : (font->IsBold() ? 120 : 70);
+
+  auto font_file_stream = GetDocument()->NewIndirect<CPDF_Stream>(font_data);
+  font_file_stream->GetMutableDict()->SetNewFor<CPDF_Number>(
+      "Length1", pdfium::checked_cast<int>(font_data.size()));
+
+  RetainPtr<CPDF_Dictionary> font_desc = CalculateFontDesc(
+      GetDocument(), basefont, flags, italicangle, font->GetAscent(),
+      font->GetDescent(), std::move(pBBox), stem_v);
+  font_desc->SetNewFor<CPDF_Number>("CapHeight", font->GetAscent());
+  font_desc->SetNewFor<CPDF_Reference>("FontFile2", GetDocument(),
+                                       font_file_stream->GetObjNum());
+  const uint32_t font_desc_objnum =
+      GetDocument()->AddIndirectObject(std::move(font_desc));
+
+  // Build 1-based sequential CID -> TrueType GID table (2 bytes BE per CID)
+  // and /W widths array so every BMP Unicode codepoint has a unique CID with
+  // zero GID collisions (e.g. U+0020 vs U+00A0 or U+0627 vs U+FE8D).
+  DataVector<uint8_t> cid_to_gid((entries.size() + 1) * 2, 0);
+  auto widths_array = GetDocument()->NewIndirect<CPDF_Array>();
+  widths_array->AppendNew<CPDF_Number>(1);
+  auto widths_list = widths_array->AppendNew<CPDF_Array>();
+  for (size_t i = 0; i < entries.size(); ++i) {
+    const uint32_t cid = static_cast<uint32_t>(i + 1);
+    const uint16_t gid = static_cast<uint16_t>(entries[i].glyph_index);
+    cid_to_gid[cid * 2] = static_cast<uint8_t>(gid >> 8);
+    cid_to_gid[cid * 2 + 1] = static_cast<uint8_t>(gid & 0xFF);
+    widths_list->AppendNew<CPDF_Number>(font->GetGlyphWidth(gid));
+  }
+  auto cid_to_gid_stream = GetDocument()->NewIndirect<CPDF_Stream>(cid_to_gid);
+
+  // Build /ToUnicode CMap stream mapping each CID back to its Unicode codepoint.
+  auto write_hex4 = [](fxcrt::ostringstream& out, uint32_t val) {
+    char hex[4];
+    FXSYS_IntToFourHexChars(val, hex);
+    out << '<' << hex[0] << hex[1] << hex[2] << hex[3] << '>';
+  };
+
+  struct BfChar {
+    uint32_t cid;
+    uint32_t unicode;
+  };
+  struct BfRange {
+    uint32_t start_cid;
+    uint32_t end_cid;
+    uint32_t start_unicode;
+  };
+  std::vector<BfChar> bfchars;
+  std::vector<BfRange> bfranges;
+  for (size_t i = 0; i < entries.size();) {
+    const uint32_t start_cid = static_cast<uint32_t>(i + 1);
+    const uint32_t start_uni = entries[i].char_code;
+    size_t j = i + 1;
+    while (j < entries.size()) {
+      const uint32_t next_cid = static_cast<uint32_t>(j + 1);
+      const uint32_t expected_uni = start_uni + static_cast<uint32_t>(j - i);
+      // PDF spec 1.7 Section 9.10.3: bfrange must not cross a 256-entry
+      // boundary on either CID or target Unicode.
+      if ((next_cid & 0xFF00u) != (start_cid & 0xFF00u) ||
+          (expected_uni & 0xFF00u) != (start_uni & 0xFF00u) ||
+          entries[j].char_code != expected_uni) {
+        break;
+      }
+      ++j;
+    }
+    if (j - i >= 2) {
+      bfranges.push_back({start_cid, static_cast<uint32_t>(j), start_uni});
+    } else {
+      bfchars.push_back({start_cid, start_uni});
+    }
+    i = j;
+  }
+
+  fxcrt::ostringstream cmap;
+  cmap << "/CIDInit /ProcSet findresource begin\n"
+          "12 dict begin\n"
+          "begincmap\n"
+          "/CIDSystemInfo\n"
+          "<< /Registry (Adobe)\n"
+          "/Ordering (Identity)\n"
+          "/Supplement 0\n"
+          ">> def\n"
+          "/CMapName /Adobe-Identity-H def\n"
+          "/CMapType 2 def\n"
+          "1 begincodespacerange\n"
+          "<0000> <FFFF>\n"
+          "endcodespacerange\n";
+
+  constexpr size_t kMaxChunk = 100;
+  for (size_t off = 0; off < bfchars.size(); off += kMaxChunk) {
+    const size_t count = std::min(kMaxChunk, bfchars.size() - off);
+    cmap << count << " beginbfchar\n";
+    for (size_t k = 0; k < count; ++k) {
+      write_hex4(cmap, bfchars[off + k].cid);
+      cmap << ' ';
+      write_hex4(cmap, bfchars[off + k].unicode);
+      cmap << '\n';
+    }
+    cmap << "endbfchar\n";
+  }
+  for (size_t off = 0; off < bfranges.size(); off += kMaxChunk) {
+    const size_t count = std::min(kMaxChunk, bfranges.size() - off);
+    cmap << count << " beginbfrange\n";
+    for (size_t k = 0; k < count; ++k) {
+      write_hex4(cmap, bfranges[off + k].start_cid);
+      cmap << ' ';
+      write_hex4(cmap, bfranges[off + k].end_cid);
+      cmap << ' ';
+      write_hex4(cmap, bfranges[off + k].start_unicode);
+      cmap << '\n';
+    }
+    cmap << "endbfrange\n";
+  }
+  cmap << "endcmap\n"
+          "CMapName currentdict /CMap defineresource pop\n"
+          "end\n"
+          "end\n";
+  auto to_unicode_stream = GetDocument()->NewIndirect<CPDF_Stream>(&cmap);
+
+  auto cid_system_info = GetDocument()->NewIndirect<CPDF_Dictionary>();
+  cid_system_info->SetNewFor<CPDF_String>("Registry", "Adobe");
+  cid_system_info->SetNewFor<CPDF_String>("Ordering", "Identity");
+  cid_system_info->SetNewFor<CPDF_Number>("Supplement", 0);
+
+  auto cid_font_dict = GetDocument()->NewIndirect<CPDF_Dictionary>();
+  cid_font_dict->SetNewFor<CPDF_Name>("Type", "Font");
+  cid_font_dict->SetNewFor<CPDF_Name>("Subtype", "CIDFontType2");
+  cid_font_dict->SetNewFor<CPDF_Name>("BaseFont", basefont);
+  cid_font_dict->SetNewFor<CPDF_Reference>("CIDSystemInfo", GetDocument(),
+                                           cid_system_info->GetObjNum());
+  cid_font_dict->SetNewFor<CPDF_Reference>("FontDescriptor", GetDocument(),
+                                           font_desc_objnum);
+  cid_font_dict->SetNewFor<CPDF_Number>("DW", 1000);
+  cid_font_dict->SetNewFor<CPDF_Reference>("W", GetDocument(),
+                                           widths_array->GetObjNum());
+  cid_font_dict->SetNewFor<CPDF_Reference>("CIDToGIDMap", GetDocument(),
+                                           cid_to_gid_stream->GetObjNum());
+
+  auto base_dict = GetDocument()->NewIndirect<CPDF_Dictionary>();
+  base_dict->SetNewFor<CPDF_Name>("Type", "Font");
+  base_dict->SetNewFor<CPDF_Name>("Subtype", "Type0");
+  base_dict->SetNewFor<CPDF_Name>("BaseFont", basefont);
+  base_dict->SetNewFor<CPDF_Name>("Encoding", "Identity-H");
+  auto descendants = base_dict->SetNewFor<CPDF_Array>("DescendantFonts");
+  descendants->AppendNew<CPDF_Reference>(GetDocument(),
+                                         cid_font_dict->GetObjNum());
+  base_dict->SetNewFor<CPDF_Reference>("ToUnicode", GetDocument(),
+                                       to_unicode_stream->GetObjNum());
+  return GetFont(base_dict);
+}
+
 RetainPtr<CPDF_Font> CPDF_DocPageData::AddFont(std::unique_ptr<CFX_Font> font,
                                                FX_Charset charset) {
   if (!font) {
     return nullptr;
+  }
+
+  if (charset == FX_Charset::kMSWin_Arabic) {
+    if (RetainPtr<CPDF_Font> cid_font = AddArabicCompositeFont(font.get())) {
+      return cid_font;
+    }
   }
 
   const bool bCJK = FX_CharSetIsCJK(charset);

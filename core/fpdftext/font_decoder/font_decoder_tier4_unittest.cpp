@@ -24,7 +24,7 @@ TEST(Tier4OcrPlaceholderTest, EmitsStructuredPlaceholder) {
   ASSERT_TRUE(result.ocr_metadata.has_value());
   EXPECT_EQ(7u, result.ocr_metadata->font_obj_num);
   EXPECT_FALSE(result.text.IsEmpty());
-  EXPECT_TRUE(pdfium::Contains(result.text, L"UNRESOLVED"));
+  EXPECT_TRUE(result.text.Contains(L"UNRESOLVED"));
 }
 
 }  // namespace

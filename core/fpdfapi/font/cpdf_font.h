@@ -93,6 +93,11 @@ class CPDF_Font : public Retainable, public Observable {
 #endif
   virtual WideString UnicodeFromCharCode(uint32_t charcode) const;
   virtual uint32_t CharCodeFromUnicode(wchar_t Unicode) const;
+  // True when /ToUnicode lists `charcode` with an empty destination only.
+  bool HasExplicitlyEmptyUnicode(uint32_t charcode) const;
+  // Single-codepoint (charcode -> unicode) entries from /ToUnicode, if loaded.
+  std::vector<std::pair<uint32_t, wchar_t>> GetSingleCharToUnicodeMappings()
+      const;
   virtual bool HasFontWidths() const;
 
   ByteString GetBaseFontName() const { return base_font_name_; }

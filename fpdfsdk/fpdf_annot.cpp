@@ -1127,6 +1127,16 @@ FPDFAnnot_SetStringValue(FPDF_ANNOTATION annot,
   // SAFETY: required from caller.
   pAnnotDict->SetNewFor<CPDF_String>(
       key, UNSAFE_BUFFERS(WideStringFromFPDFWideString(value).AsStringView()));
+
+  const CPDF_Annot::Subtype subtype = CPDF_Annot::StringToAnnotSubtype(
+      pAnnotDict->GetNameFor(pdfium::annotation::kSubtype));
+  if (subtype == CPDF_Annot::Subtype::FREETEXT &&
+      (ByteStringView(key) == pdfium::annotation::kContents ||
+       ByteStringView(key) == "DA")) {
+    // Invalidate any stale appearance stream so rendering or flattening
+    // regenerates it from the updated /Contents or /DA.
+    pAnnotDict->RemoveFor(pdfium::annotation::kAP);
+  }
   return true;
 }
 

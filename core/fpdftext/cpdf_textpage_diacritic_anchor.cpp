@@ -714,7 +714,14 @@ float EstimateLineHeight(const CPDF_TextObject* object,
   const float font_size = fabsf(object->GetFontSize());
   float height = font_size;
   if (font_bbox.Valid()) {
-    height = (font_bbox.top - font_bbox.bottom) * font_size / 1000.0f;
+    const float bbox_height =
+        (font_bbox.top - font_bbox.bottom) * font_size / 1000.0f;
+    // LEG-052: a bbox that sits above the baseline (Sultan bottom = 500)
+    // is about half an em. The wrap gate treats half of that as a line
+    // break, so a 2-4 pt drift detaches one Arabic letter. Floor at one em:
+    // a small drift stays on the line, and a real row pitch (~1.2 em,
+    // LEG-006) still breaks.
+    height = std::max(fabsf(bbox_height), font_size);
   }
   return fabsf(height) * DisplayVerticalScale(display_matrix);
 }
@@ -748,7 +755,9 @@ ArabicLayoutContext::ArabicLayoutContext(
     pdfium::span<const wchar_t> temp_line,
     const std::deque<CPDF_TextPage::CharInfo>& temp_chars,
     const CFX_Matrix& display_matrix,
-    bool table_boundary)
+    bool table_boundary,
+    const CFX_Matrix& prev_form_matrix,
+    const CFX_Matrix& incoming_form_matrix)
     : incoming_object(incoming_object),
       prev_object(prev_object),
       incoming_pos_in_prev_space(incoming_pos_in_prev_space),
@@ -758,6 +767,8 @@ ArabicLayoutContext::ArabicLayoutContext(
       temp_chars(temp_chars),
       display_matrix(display_matrix),
       table_boundary(table_boundary),
+      prev_form_matrix(prev_form_matrix),
+      incoming_form_matrix(incoming_form_matrix),
       incoming_char_(incoming),
       last_char_(last_temp_char_code) {}
 
@@ -811,37 +822,147 @@ bool ShouldKeepDiacriticOnLine(const ArabicLayoutContext& context) {
   return within;
 }
 
+// When a PDF emits a standalone combining Arabic diacritic (e.g., fathatan
+// U+064B) as its own text object slightly above/below the baseline immediately
+// before its base word, ProcessInsertObject sees a vertical jump from the
+// raised mark back down to the base and emits a spurious kLineBreak. Keep the
+// base word on the same line when the mark sits right over/under the incoming
+// glyph within the line's vertical envelope.
+bool ShouldKeepBaseAfterDiacriticOnLine(const ArabicLayoutContext& context) {
+  if (context.table_boundary || !context.last_temp_char ||
+      !context.lastChar().IsArabicDiacritic() ||
+      !context.incoming().IsArabicWordLetter()) {
+    return false;
+  }
+
+  float display_height =
+      EstimateLineHeight(context.incoming_object, context.display_matrix);
+  CFX_FloatRect incoming_box;
+  bool has_incoming_box = false;
+  if (context.incoming_object) {
+    // LEG-020: Transform incoming rect into page space via its form matrix.
+    incoming_box = context.display_matrix.TransformRect(
+        context.incoming_form_matrix.TransformRect(
+            context.incoming_object->GetRect()));
+    incoming_box.Normalize();
+    if (!incoming_box.IsEmpty()) {
+      has_incoming_box = true;
+      display_height = std::max(display_height, incoming_box.Height());
+    }
+  }
+  if (display_height <= kXEpsilon) {
+    return false;
+  }
+
+  const float mark_x =
+      DisplayCenterX(*context.last_temp_char, context.display_matrix);
+  const float incoming_x = context.incoming_display_origin.x;
+  const float max_dx =
+      std::max(ScaledMicroWindowEpsilon(context.display_matrix) * 2.0f,
+               display_height * 0.6f);
+  if (fabsf(mark_x - incoming_x) > max_dx) {
+    return false;
+  }
+
+  const CFX_PointF mark_origin =
+      TransformOrigin(*context.last_temp_char, context.display_matrix);
+  const float dy = fabsf(context.incoming_display_origin.y - mark_origin.y);
+  if (dy > display_height * 0.60f) {
+    return false;
+  }
+
+  if (has_incoming_box) {
+    CFX_FloatRect mark_box =
+        TransformCharBox(*context.last_temp_char, context.display_matrix);
+    mark_box.Normalize();
+    if (!mark_box.IsEmpty()) {
+      const float vertical_gap =
+          std::max({0.0f, mark_box.bottom - incoming_box.top,
+                    incoming_box.bottom - mark_box.top});
+      if (vertical_gap > display_height * 0.35f) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 bool ShouldSuppressLineBreakForArabicContinuation(
-  const ArabicLayoutContext& context) {
+    const ArabicLayoutContext& context) {
+  // Standalone diacritic emitted right before its base word on the same line.
+  if (ShouldKeepBaseAfterDiacriticOnLine(context)) {
+    return true;
+  }
 
-// 1. Structural and history criteria validation
-if (!context.IsValid() || !context.HasLastTempArabicWordLetter()) {
+  // 1. Structural and history criteria validation
+  if (!context.IsValid() || !context.HasLastTempArabicWordLetter()) {
+    return false;
+  }
+
+  // 2. High priority routing for vowel diacritics
+  if (context.incoming().IsArabicDiacritic()) {
+    return ShouldKeepDiacriticOnLine(context);
+  }
+
+  // 3. Script validation step
+  if (!context.incoming().IsArabicIncomingWordLetter()) {
+    return false;
+  }
+
+  // 4. Vertical baseline drift evaluation
+  if (context.IsVerticalDriftExceeded(kBaselineEpsilon)) {
+    return false;
+  }
+
+  // 5. Horizontal proximity verification (Bounding micro-window)
+  return context.IsHorizontalDistanceWithinThreshold(kMicroWindowEpsilon);
+}
+
+// A one-glyph Arabic text object painted a few points off the baseline
+// (pdf29: noon +3.36, reh +5.76) is still the letter beside it. A real row
+// is about an em away, and a multi-character object is a real line, so those
+// stay on the half-line gate below.
+bool HasAdjacentArabicBaselineDrift(const ArabicLayoutContext& context) {
+  // The pdf29 noon is followed by a space glyph 4.44pt below it. That space
+  // is not a line break; it is the bridge back onto the word.
+  const bool incoming_space = context.incoming().value() == L' ';
+  if (context.table_boundary || !context.incoming_object ||
+      context.incoming_object->CountChars() != 1 ||
+      (!context.incoming().IsArabicWordLetter() && !incoming_space)) {
+    return false;
+  }
+  const float vscale = DisplayVerticalScale(context.display_matrix);
+  const float hscale = DisplayHorizontalScale(context.display_matrix);
+  const float min_dy = 2.0f * vscale;
+  const float max_dy = 6.6f * vscale;
+  const float font_size =
+      fabsf(context.incoming_object->GetFontSize()) * hscale;
+  const float max_dx = std::max(font_size * 1.5f, 12.0f * hscale);
+  const float incoming_x = context.incoming_display_origin.x;
+  const float incoming_y = context.incoming_display_origin.y;
+  for (const CPDF_TextPage::CharInfo& info : context.temp_chars) {
+    if (!ArabicChar(info.unicode()).IsArabicWordLetter()) {
+      continue;
+    }
+    const CFX_PointF origin = TransformOrigin(info, context.display_matrix);
+    const float dx = fabsf(incoming_x - origin.x);
+    const float dy = fabsf(incoming_y - origin.y);
+    if (dx <= max_dx && dy >= min_dy && dy <= max_dy) {
+      return true;
+    }
+  }
   return false;
-}
-
-// 2. High priority routing for vowel diacritics
-if (context.incoming().IsArabicDiacritic()) {
-  return ShouldKeepDiacriticOnLine(context);
-}
-
-// 3. Script validation step
-if (!context.incoming().IsArabicIncomingWordLetter()) {
-  return false;
-}
-
-// 4. Vertical baseline drift evaluation
-if (context.IsVerticalDriftExceeded(kBaselineEpsilon)) {
-  return false;
-}
-
-// 5. Horizontal proximity verification (Bounding micro-window)
-return context.IsHorizontalDistanceWithinThreshold(kMicroWindowEpsilon);
 }
 
 bool ShouldSuppressLineBreakForArabicRtlWrap(
     const ArabicLayoutContext& context) {
   if (context.table_boundary) {
     return false;
+  }
+  // LEG-052. Checked before the 1-3 letter tail test: the shifted glyph sits
+  // beside a word that is already longer than that tail.
+  if (HasAdjacentArabicBaselineDrift(context)) {
+    return true;
   }
 
   if (!context.HasRtlWrapEligibleTail()) {
@@ -889,15 +1010,23 @@ bool ShouldSuppressLineBreakForArabicRtlWrap(
   const bool rtl_wrap_signature =
       fabsf(dx) > same_row_max_dx ||
       (context.display_matrix.d < -0.5f ? dx > kXEpsilon : dx < -kXEpsilon);
+  // LEG-052: the wrap signature only accepts a glyph to the left of the tail.
+  // A letter that continues the word a short step the other way, with the
+  // same sub-half-line drift, is still this line (the detached noon / reh
+  // on pdf29). A full row pitch was already rejected above.
+  const bool inline_baseline_drift =
+      fabsf(dx) <= std::max(kMicroWindowEpsilon, line_height * 1.25f);
 
   const CFX_PointF last_display =
       TransformOrigin(*tail.char_info, context.display_matrix);
   float dy = fabsf(context.incoming_display_origin.y - last_display.y);
   if (dy < line_height * 0.5f && context.prev_object && context.incoming_object) {
-    const CFX_FloatRect prev_rect =
-        context.display_matrix.TransformRect(context.prev_object->GetRect());
-    const CFX_FloatRect incoming_rect =
-        context.display_matrix.TransformRect(context.incoming_object->GetRect());
+    // LEG-020: Compare rects in page space via their respective form matrices.
+    const CFX_FloatRect prev_rect = context.display_matrix.TransformRect(
+        context.prev_form_matrix.TransformRect(context.prev_object->GetRect()));
+    const CFX_FloatRect incoming_rect = context.display_matrix.TransformRect(
+        context.incoming_form_matrix.TransformRect(
+            context.incoming_object->GetRect()));
     dy = fabsf((prev_rect.top + prev_rect.bottom) * 0.5f -
                (incoming_rect.top + incoming_rect.bottom) * 0.5f);
   }
@@ -922,7 +1051,7 @@ bool ShouldSuppressLineBreakForArabicRtlWrap(
     return false;
   }
 
-  if (!rtl_wrap_signature) {
+  if (!rtl_wrap_signature && !inline_baseline_drift) {
 #if PDFIUM_ARABIC_DIACRITIC_TRACE
     LogTracef(
         "RtlWrapGate: reject signature last_x=%.2f incoming_x=%.2f d=%.2f "
@@ -1063,13 +1192,6 @@ void AnchorDiacriticsOnLine(
     if (bound_mark[i]) {
       continue;
     }
-    if (is_visual_rtl && !marks_by_base[i].empty()) {
-      for (size_t mark_idx : marks_by_base[i]) {
-        CPDF_TextPage::CharInfo mark_info = char_list[mark_idx];
-        mark_info.set_char_type(CPDF_TextPage::CharType::kPiece);
-       
-      }
-    }
     new_char_list.push_back(char_list[i]);
     new_text_buf.AppendChar(text[i]);
 
@@ -1185,9 +1307,16 @@ std::vector<CompositeToken> BuildCompositeTokens(
     CompositeToken token;
     token.start = i;
     size_t j = i + 1;
+    // LEG-018: Keep UTF-16 surrogate pairs (0xD800..0xDBFF + 0xDC00..0xDFFF)
+    // atomic inside one composite token so BiDi segmentation never splits them.
+    if (text[i] >= 0xD800 && text[i] <= 0xDBFF && j < range_end &&
+        text[j] >= 0xDC00 && text[j] <= 0xDFFF) {
+      ++j;
+    }
     while (j < range_end &&
-           char_list[j].char_type() == CPDF_TextPage::CharType::kPiece &&
-           At(text, j).IsArabicDiacritic()) {
+           ((char_list[j].char_type() == CPDF_TextPage::CharType::kPiece &&
+             At(text, j).IsArabicDiacritic()) ||
+            text[j] == 0xFE0E || text[j] == 0xFE0F)) {
       ++j;
     }
     token.count = j - i;
@@ -1326,8 +1455,61 @@ void AppendIndexAwareRtlEmitOrder(
   const int seg_start_i = static_cast<int>(seg_start);
   const int seg_end_i = static_cast<int>(seg_end);
 
+  auto is_high_surrogate = [](wchar_t ch) {
+    return ch >= 0xD800 && ch <= 0xDBFF;
+  };
+  auto is_low_surrogate = [](wchar_t ch) {
+    return ch >= 0xDC00 && ch <= 0xDFFF;
+  };
+  auto is_emoji_vs = [](wchar_t ch) { return ch == 0xFE0E || ch == 0xFE0F; };
+
   for (int m = seg_end_i - 1; m >= seg_start_i; --m) {
     const size_t idx = static_cast<size_t>(m);
+
+    // LEG-044: /ActualText characters are already logical Unicode and carry
+    // no font char code. A mixed line still reorders real glyphs, but a
+    // contiguous ActualText run is emitted forward so "لنب" is not flipped
+    // to "بنل" (LEG-018) and a bilingual replacement is not segment-swapped.
+    if (char_list[idx].char_code() == CPDF_Font::kInvalidCharCode) {
+      size_t run_start = idx;
+      while (run_start > static_cast<size_t>(seg_start_i) &&
+             char_list[run_start - 1].char_code() ==
+                 CPDF_Font::kInvalidCharCode) {
+        --run_start;
+      }
+      for (size_t k = run_start; k <= idx; ++k) {
+        emit_order.push_back(k);
+      }
+      m = static_cast<int>(run_start);
+      continue;
+    }
+
+    // LEG-018: Emoji variation selectors (U+FE0E / U+FE0F) attach to their
+    // preceding base or surrogate pair; skip them when scanning backwards and
+    // emit them immediately after their base.
+    if (is_emoji_vs(text[idx]) && idx > seg_start) {
+      continue;
+    }
+
+    // LEG-018: Keep UTF-16 surrogate pairs [high, low] atomic in logical order
+    // (high before low) during RTL emission instead of reversing them into an
+    // invalid [low, high] sequence.
+    if (is_low_surrogate(text[idx]) && idx > seg_start &&
+        is_high_surrogate(text[idx - 1])) {
+      emit_order.push_back(idx - 1);
+      emit_order.push_back(idx);
+      for (size_t k = idx + 1; k < seg_end; ++k) {
+        if (is_emoji_vs(text[k]) ||
+            (At(text, k).IsArabicDiacritic() &&
+             char_list[k].char_type() == CPDF_TextPage::CharType::kPiece)) {
+          emit_order.push_back(k);
+        } else {
+          break;
+        }
+      }
+      --m;
+      continue;
+    }
 
     if (At(text, idx).IsArabicDiacritic()) {
       if (idx > seg_start &&
@@ -1363,8 +1545,9 @@ void AppendIndexAwareRtlEmitOrder(
 
     emit_order.push_back(idx);
     for (size_t k = idx + 1; k < seg_end; ++k) {
-      if (At(text, k).IsArabicDiacritic() &&
-          char_list[k].char_type() == CPDF_TextPage::CharType::kPiece) {
+      if (is_emoji_vs(text[k]) ||
+          (At(text, k).IsArabicDiacritic() &&
+           char_list[k].char_type() == CPDF_TextPage::CharType::kPiece)) {
         emit_order.push_back(k);
       } else {
         break;
@@ -1380,38 +1563,199 @@ bool IsNumberBidiClass(wchar_t ch) {
   return cls == FX_BIDICLASS::kEN || cls == FX_BIDICLASS::kAN;
 }
 
+bool IsLatinLetterBidi(wchar_t ch) {
+  return (ch >= L'A' && ch <= L'Z') || (ch >= L'a' && ch <= L'z');
+}
+
+bool IsLatinLtrJoiner(wchar_t ch) {
+  return ch == L' ' || ch == L'-' || ch == L'.' || ch == L'@';
+}
+
+// LEG-060: fuse Latin-flanked joiners into a strong L so SetOverallDirectionRight
+// cannot reverse multi-word English / emails as separate L segments.
+void CoalesceLatinJoinersInProbe(std::vector<wchar_t>* probe,
+                                 pdfium::span<const wchar_t> original) {
+  if (!probe || probe->size() != original.size()) {
+    return;
+  }
+  for (size_t i = 0; i < original.size(); ++i) {
+    if (!IsLatinLtrJoiner(original[i]) || i == 0 || i + 1 >= original.size()) {
+      continue;
+    }
+    if (IsLatinLetterBidi(original[i - 1]) &&
+        IsLatinLetterBidi(original[i + 1])) {
+      (*probe)[i] = L'A';
+    }
+  }
+}
+
 // Builds the string handed to CFX_BidiString. CS punctuation (. , : / U+060C)
 // is "left weak" there, so next to a digit cluster it would fuse with the
 // digits into one forward-emitted segment (".1991" instead of "1991."). Treat
 // it as neutral unless it sits between two numbers (35/2016, 1.5), where it is
-// part of the number. Text characters are never changed, only this probe.
+// part of the number.
+//
+// LEG-023: when a slash-separated numeric chain of 3+ components mixes glued
+// and spaced slashes (e.g. visual "2003/6 /22", "1996 /3/24", "2009/7/ 15"),
+// keeping only the glued slash as CS fuses two components forward while the
+// spaced slash reverses the third, producing "22/ 2003/6" or "3/24/ 1996".
+// Treat every slash inside such a mixed chain as neutral so the RTL pass
+// reverses all three components consistently ("22/ 6/2003", "24/3/ 1996").
+// Fully glued tokens ("35/2016", "2008/7/3", "1.5") stay untouched. Text
+// characters are never changed, only this probe.
 WideString BuildBidiProbe(pdfium::span<const wchar_t> chars) {
-  WideString probe;
+  std::vector<wchar_t> probe(chars.begin(), chars.end());
   for (size_t i = 0; i < chars.size(); ++i) {
-    wchar_t ch = chars[i];
-    if (pdfium::unicode::GetBidiClass(ch) == FX_BIDICLASS::kCS) {
+    if (pdfium::unicode::GetBidiClass(chars[i]) == FX_BIDICLASS::kCS) {
       const bool prev_num = i > 0 && IsNumberBidiClass(chars[i - 1]);
       const bool next_num =
           i + 1 < chars.size() && IsNumberBidiClass(chars[i + 1]);
       if (prev_num != next_num) {
-        ch = L' ';
+        probe[i] = L' ';
       }
     }
-    probe += ch;
   }
-  return probe;
+
+  // Scan slash-separated numeric chains: N (spaces? '/' spaces? N)+.
+  auto skip_spaces = [&](size_t pos) {
+    while (pos < chars.size() && chars[pos] == L' ') {
+      ++pos;
+    }
+    return pos;
+  };
+  for (size_t i = 0; i < chars.size();) {
+    if (!IsNumberBidiClass(chars[i])) {
+      ++i;
+      continue;
+    }
+    size_t cursor = i;
+    while (cursor < chars.size() && IsNumberBidiClass(chars[cursor])) {
+      ++cursor;
+    }
+    std::vector<size_t> slashes;
+    bool has_glued_slash = false;
+    bool has_spaced_slash = false;
+    while (cursor < chars.size()) {
+      const size_t before_slash = skip_spaces(cursor);
+      if (before_slash >= chars.size() || chars[before_slash] != L'/') {
+        break;
+      }
+      const size_t after_slash = skip_spaces(before_slash + 1);
+      if (after_slash >= chars.size() || !IsNumberBidiClass(chars[after_slash])) {
+        break;
+      }
+      const bool glued =
+          before_slash == cursor && after_slash == before_slash + 1;
+      has_glued_slash |= glued;
+      has_spaced_slash |= !glued;
+      slashes.push_back(before_slash);
+      cursor = after_slash;
+      while (cursor < chars.size() && IsNumberBidiClass(chars[cursor])) {
+        ++cursor;
+      }
+    }
+    if (slashes.size() >= 2 && has_glued_slash && has_spaced_slash) {
+      for (size_t slash_pos : slashes) {
+        probe[slash_pos] = L' ';
+      }
+    }
+    i = cursor;
+  }
+
+  CoalesceLatinJoinersInProbe(&probe, chars);
+
+  WideString result;
+  for (wchar_t ch : probe) {
+    result += ch;
+  }
+  return result;
 }
 
 }  // namespace
 
-std::vector<EmitStep> BuildLineEmitPlan(
+namespace {
+
+bool IsDigitGlyph(wchar_t ch) {
+  return (ch >= L'0' && ch <= L'9') || (ch >= 0x0660 && ch <= 0x0669);
+}
+
+// A column-number row is one run. A wide gutter between two digits (ASCII or
+// Eastern Arabic-Indic), or across a space that sits between digits, must not
+// start an isolate: splitting it resolves each piece on its own and scrambles
+// the row.
+bool GapIsInsideDigitRun(pdfium::span<const wchar_t> text,
+                         size_t left_index,
+                         size_t right_index) {
+  return IsDigitGlyph(text[left_index]) && IsDigitGlyph(text[right_index]);
+}
+
+// Starts of BiDi isolates inside [0, limit). A new isolate begins where the
+// center-x gap between consecutive non-space glyphs exceeds
+// kGapIsolateMedianRatio times the median of those gaps and
+// kGapIsolateMinAbsolute. Gaps inside an ASCII digit run are ignored, so they
+// neither split the run nor raise the median that other cells are measured
+// against.
+std::vector<size_t> IsolateStarts(
     pdfium::span<const wchar_t> text,
     const std::deque<CPDF_TextPage::CharInfo>& char_list,
-    bool rtl_context) {
-  std::vector<EmitStep> plan;
-  const size_t limit = std::min(text.size(), char_list.size());
-  if (limit == 0) {
-    return plan;
+    size_t limit) {
+  std::vector<size_t> starts;
+  starts.push_back(0);
+  if (text.size() != char_list.size()) {
+    return starts;
+  }
+  std::vector<size_t> glyphs;
+  glyphs.reserve(limit);
+  for (size_t i = 0; i < limit; ++i) {
+    if (text[i] != L' ') {
+      glyphs.push_back(i);
+    }
+  }
+  if (glyphs.size() < 3) {
+    return starts;
+  }
+  std::vector<float> gaps;
+  std::vector<size_t> gap_at;
+  gaps.reserve(glyphs.size());
+  for (size_t i = 1; i < glyphs.size(); ++i) {
+    if (GapIsInsideDigitRun(text, glyphs[i - 1], glyphs[i])) {
+      continue;
+    }
+    const float gap = GetCharCenterX(char_list[glyphs[i]]) -
+                      GetCharCenterX(char_list[glyphs[i - 1]]);
+    if (gap > 0) {
+      gaps.push_back(gap);
+      gap_at.push_back(glyphs[i]);
+    }
+  }
+  if (gaps.size() < 2) {
+    return starts;
+  }
+  std::vector<float> ordered = gaps;
+  const size_t middle = ordered.size() / 2;
+  std::nth_element(ordered.begin(), ordered.begin() + middle, ordered.end());
+  const float median = ordered[middle];
+  if (median <= 0) {
+    return starts;
+  }
+  for (size_t i = 0; i < gaps.size(); ++i) {
+    if (gaps[i] > kGapIsolateMedianRatio * median &&
+        gaps[i] > kGapIsolateMinAbsolute) {
+      starts.push_back(gap_at[i]);
+    }
+  }
+  return starts;
+}
+
+void AppendEmitPlanForRange(
+    pdfium::span<const wchar_t> text,
+    const std::deque<CPDF_TextPage::CharInfo>& char_list,
+    size_t range_start,
+    size_t range_end,
+    bool rtl_context,
+    std::vector<EmitStep>* plan) {
+  if (range_start >= range_end) {
+    return;
   }
 
   struct LineSegment {
@@ -1427,7 +1771,7 @@ std::vector<EmitStep> BuildLineEmitPlan(
   // letters only and let each base carry its anchored (kPiece) marks.
   std::vector<CompositeToken> tokens;
   if (text.size() == char_list.size()) {
-    tokens = BuildCompositeTokens(text, char_list, 0, limit);
+    tokens = BuildCompositeTokens(text, char_list, range_start, range_end);
   }
   if (!tokens.empty()) {
     std::vector<wchar_t> leaders;
@@ -1456,7 +1800,8 @@ std::vector<EmitStep> BuildLineEmitPlan(
           {char_start, char_end - char_start, segment.direction});
     }
   } else {
-    CFX_BidiString bidi(BuildBidiProbe(text.first(limit)));
+    const size_t count = range_end - range_start;
+    CFX_BidiString bidi(BuildBidiProbe(text.subspan(range_start, count)));
     if (rtl_context) {
       bidi.SetOverallDirectionRight();
     }
@@ -1465,7 +1810,7 @@ std::vector<EmitStep> BuildLineEmitPlan(
       if (segment.start < 0 || segment.count <= 0) {
         continue;
       }
-      segments.push_back({static_cast<size_t>(segment.start),
+      segments.push_back({range_start + static_cast<size_t>(segment.start),
                           static_cast<size_t>(segment.count),
                           segment.direction});
     }
@@ -1478,30 +1823,58 @@ std::vector<EmitStep> BuildLineEmitPlan(
     const LineSegment& segment = segments[segment_index];
     const size_t seg_start = segment.start;
     const size_t seg_end = segment.start + segment.count;
-    if (seg_end > limit) {
+    if (seg_end > range_end) {
       continue;
     }
 
     if (cpdf_textpage_bidi_order::IsAtomicDigitCluster(text, seg_start,
                                                        seg_end)) {
       for (size_t i = seg_start; i < seg_end; ++i) {
-        plan.push_back({i, false});
+        plan->push_back({i, false});
       }
       continue;
     }
 
-    // LEG-008: a neutral run (brackets, spaces) between an LTR segment and an
-    // RTL segment takes the line's direction (UBA rule N2). Inheriting the
-    // preceding LTR direction left the bracket after "SED" unreversed and
-    // unmirrored: "(SED (" instead of "(SED) ".
+    // LEG-008 / LEG-019: a neutral run (brackets, spaces) between an LTR
+    // segment and an RTL segment takes the line's direction (UBA rule N2).
+    // Inheriting the preceding LTR direction left the bracket after "SED"
+    // unreversed and unmirrored: "(SED (" instead of "(SED) ".
+    // Likewise, a single trailing bracket at the end of an RTL line that pairs
+    // with an opening bracket in the neutral run before the preceding LTR
+    // segment (e.g. visual "(CBK) 2024 <arabic>") must mirror to close "(CBK)".
     const bool next_is_rtl =
         segment_index + 1 < segments.size() &&
         segments[segment_index + 1].direction ==
             CFX_BidiChar::Direction::kRight;
+    auto is_matched_eol_closing_bracket = [&]() -> bool {
+      if (segment_index + 1 != segments.size() || segment_index < 2 ||
+          segment.count != 1) {
+        return false;
+      }
+      const wchar_t visual_ch = text[seg_start];
+      if (visual_ch != L'(' && visual_ch != L'[' && visual_ch != L'{') {
+        return false;
+      }
+      const wchar_t matching_visual_open =
+          visual_ch == L'(' ? L')' : (visual_ch == L'[' ? L']' : L'}');
+      const LineSegment& prev_neutral = segments[segment_index - 2];
+      if (prev_neutral.direction != CFX_BidiChar::Direction::kNeutral) {
+        return false;
+      }
+      const size_t prev_end =
+          std::min(prev_neutral.start + prev_neutral.count, range_end);
+      for (size_t k = prev_neutral.start; k < prev_end; ++k) {
+        if (text[k] == matching_visual_open) {
+          return true;
+        }
+      }
+      return false;
+    };
     const bool neutral_between_ltr_and_rtl =
         segment.direction == CFX_BidiChar::Direction::kNeutral &&
         current_direction == CFX_BidiChar::Direction::kLeft &&
-        overall_direction == CFX_BidiChar::Direction::kRight && next_is_rtl;
+        overall_direction == CFX_BidiChar::Direction::kRight &&
+        (next_is_rtl || is_matched_eol_closing_bracket());
     const bool is_rtl_segment =
         segment.direction == CFX_BidiChar::Direction::kRight ||
         (segment.direction == CFX_BidiChar::Direction::kNeutral &&
@@ -1513,7 +1886,7 @@ std::vector<EmitStep> BuildLineEmitPlan(
       AppendIndexAwareRtlEmitOrder(text, char_list, seg_start, segment.count,
                                    emit_order);
       for (size_t idx : emit_order) {
-        plan.push_back({idx, true});
+        plan->push_back({idx, true});
       }
       continue;
     }
@@ -1522,28 +1895,102 @@ std::vector<EmitStep> BuildLineEmitPlan(
       current_direction = CFX_BidiChar::Direction::kLeft;
     }
     for (size_t i = seg_start; i < seg_end; ++i) {
-      plan.push_back({i, false});
+      plan->push_back({i, false});
     }
+  }
+}
+
+}  // namespace
+
+std::vector<EmitStep> BuildLineEmitPlan(
+    pdfium::span<const wchar_t> text,
+    const std::deque<CPDF_TextPage::CharInfo>& char_list,
+    bool rtl_context) {
+  std::vector<EmitStep> plan;
+  const size_t limit = std::min(text.size(), char_list.size());
+  if (limit == 0) {
+    return plan;
+  }
+  // LEG-044: /ActualText is already logical Unicode. CFX_BidiString reverses
+  // segment order when RTL segments outnumber LTR segments, which swaps a
+  // bilingual replacement ("البنك المركزي Bank" → "Bank البنك المركزي").
+  // Those characters carry no font char code; emit them in place.
+  bool logical_actual_text = true;
+  for (size_t index = 0; index < limit; ++index) {
+    // /ActualText is kPiece with no font code. Other invalid codes (LEG-022
+    // fixtures) still need the RTL emit, or a visual-sorted line is frozen
+    // in visual order.
+    if (char_list[index].char_type() != CPDF_TextPage::CharType::kPiece ||
+        char_list[index].char_code() != CPDF_Font::kInvalidCharCode) {
+      logical_actual_text = false;
+      break;
+    }
+  }
+  if (logical_actual_text) {
+    plan.reserve(limit);
+    for (size_t index = 0; index < limit; ++index) {
+      plan.push_back({index, false});
+    }
+    return plan;
+  }
+  const std::vector<size_t> starts = IsolateStarts(text, char_list, limit);
+  // An RTL line is read right to left, so the rightmost isolate is emitted
+  // first. A single isolate keeps today's order.
+  const bool right_to_left = rtl_context && starts.size() > 1;
+  for (size_t n = 0; n < starts.size(); ++n) {
+    const size_t i = right_to_left ? starts.size() - 1 - n : n;
+    const size_t end = i + 1 < starts.size() ? starts[i + 1] : limit;
+    // A cell with no Arabic does not inherit the page direction, but only once
+    // the line actually split. One isolate keeps the page direction, so a
+    // trailing comma after digits is unchanged.
+    bool isolate_rtl = rtl_context;
+    bool has_strong_rtl = false;
+    bool has_strong_ltr = false;
+    for (size_t index = starts[i]; index < end; ++index) {
+      const FX_BIDICLASS klass = pdfium::unicode::GetBidiClass(text[index]);
+      has_strong_rtl = has_strong_rtl || klass == FX_BIDICLASS::kR ||
+                       klass == FX_BIDICLASS::kAL;
+      has_strong_ltr = has_strong_ltr || klass == FX_BIDICLASS::kL;
+    }
+    if (starts.size() > 1) {
+      isolate_rtl = has_strong_rtl;
+    } else if (isolate_rtl && !has_strong_rtl && has_strong_ltr) {
+      // TC-015-06: a cell with Latin letters and no Arabic or Hebrew letter,
+      // "(S.N.)" or "(Bank Name)", is a left-to-right run of its own. Reversing
+      // it as part of an RTL page swaps its words, and its brackets, which are
+      // then mirrored only at one end: "(.N.S(" and ")Name Bank(".
+      isolate_rtl = false;
+    }
+    AppendEmitPlanForRange(text, char_list, starts[i], end, isolate_rtl, &plan);
   }
   return plan;
 }
 
 namespace {
 
-bool IsAsciiDigitChar(wchar_t ch) {
-  return ch >= L'0' && ch <= L'9';
+int DigitValueOrNeg1(wchar_t ch) {
+  if (ch >= L'0' && ch <= L'9') {
+    return static_cast<int>(ch - L'0');
+  }
+  if (ch >= 0x0660 && ch <= 0x0669) {
+    return static_cast<int>(ch - 0x0660);
+  }
+  return -1;
 }
 
 bool IsFourDigitYearAt(pdfium::span<const wchar_t> text, size_t index) {
   if (index + 4 > text.size()) {
     return false;
   }
-  if (!IsAsciiDigitChar(text[index]) || !IsAsciiDigitChar(text[index + 1]) ||
-      !IsAsciiDigitChar(text[index + 2]) || !IsAsciiDigitChar(text[index + 3])) {
+  const int d0 = DigitValueOrNeg1(text[index]);
+  const int d1 = DigitValueOrNeg1(text[index + 1]);
+  const int d2 = DigitValueOrNeg1(text[index + 2]);
+  const int d3 = DigitValueOrNeg1(text[index + 3]);
+  if (d0 < 0 || d1 < 0 || d2 < 0 || d3 < 0) {
     return false;
   }
-  return (text[index] == L'1' && text[index + 1] == L'9') ||
-         (text[index] == L'2' && text[index + 1] == L'0');
+  // ASCII 19xx/20xx and Eastern Arabic-Indic ١٩xx / ٢٠xx.
+  return (d0 == 1 && d1 == 9) || (d0 == 2 && d1 == 0);
 }
 
 bool FindLastFourDigitYearEnd(pdfium::span<const wchar_t> text,
@@ -1694,15 +2141,6 @@ std::optional<RtlWrapOrphanSpan> FindRtlWrapOrphanConsonant(
   return std::nullopt;
 }
 
-void RebuildTextBufferFromCharList(
-    const std::deque<CPDF_TextPage::CharInfo>& char_list,
-    WideTextBuffer& text_buf) {
-  text_buf.Delete(0, text_buf.GetLength());
-  for (const CPDF_TextPage::CharInfo& info : char_list) {
-    text_buf.AppendChar(info.unicode());
-  }
-}
-
 }  // namespace
 
 void NormalizeLamAlefHamzaVisualOrderOnLine(
@@ -1792,6 +2230,100 @@ void NormalizeLamPlainAlefLigatureOrderOnLine(
   }
 }
 
+namespace {
+
+bool IsAlefLigaturePartner(wchar_t ch) {
+  return ch == L'\u0627' || ch == L'\u0671' ||
+         ArabicChar(ch).IsAlefHamzaFamily();
+}
+
+size_t EndAfterBaseMarks(pdfium::span<const wchar_t> text, size_t base) {
+  size_t end = base + 1;
+  while (end < text.size() && ArabicChar(text[end]).IsCombiningDiacriticChar()) {
+    ++end;
+  }
+  return end;
+}
+
+}  // namespace
+
+void NormalizeTiedArabicDigraphOrderOnLine(
+    std::deque<CPDF_TextPage::CharInfo>& char_list,
+    WideTextBuffer& text_buf,
+    const CFX_Matrix& display_matrix) {
+  if (char_list.size() < 2 || char_list.size() != text_buf.GetLength()) {
+    return;
+  }
+  pdfium::span<wchar_t> text_span = text_buf.GetWideSpan();
+  const size_t count = text_span.size();
+  for (size_t i = 0; i < count;) {
+    if (!ArabicChar(text_span[i]).IsArabicBaseConsonant()) {
+      ++i;
+      continue;
+    }
+    struct Group {
+      size_t begin;
+      size_t end;
+    };
+    std::vector<Group> groups;
+    groups.push_back({i, EndAfterBaseMarks(text_span, i)});
+    // A ToUnicode expansion of one glyph repeats that glyph's char code and
+    // origin. Distinct letters can share a box after a bad bbox and must
+    // stay in the order the RTL emit already expects (LEG-022, مجلة).
+    const uint32_t ligature_code = char_list[i].char_code();
+    const CFX_PointF ligature_origin = char_list[i].origin();
+    while (groups.back().end < count &&
+           ArabicChar(text_span[groups.back().end]).IsArabicBaseConsonant() &&
+           char_list[groups.back().end].char_code() == ligature_code &&
+           fabsf(char_list[groups.back().end].origin().x - ligature_origin.x) <=
+               kXEpsilon &&
+           fabsf(char_list[groups.back().end].origin().y - ligature_origin.y) <=
+               kXEpsilon &&
+           HasTiedDisplayBox(char_list[groups.front().begin],
+                             char_list[groups.back().end], display_matrix)) {
+      const size_t next = groups.back().end;
+      groups.push_back({next, EndAfterBaseMarks(text_span, next)});
+    }
+    const size_t run_end = groups.back().end;
+    if (groups.size() < 2) {
+      i = run_end;
+      continue;
+    }
+    // Lam-alef normalizers already store a tied alef then lam as visual order.
+    const wchar_t first = text_span[groups[0].begin];
+    const wchar_t second = text_span[groups[1].begin];
+    if (groups.size() == 2 && IsAlefLigaturePartner(first) &&
+        ArabicChar(second).IsLam()) {
+      i = run_end;
+      continue;
+    }
+    // Sultan encodes a few ligatures in visual order as well as logical order
+    // (CID 0x86 is logical meem-jeem, CID 0x97 is visual jeem-meem). The RTL
+    // emit is the only reversal those visual entries need; swapping them
+    // turns مجلة into جملة. Yeh-meem is the sibling visual entry.
+    if (groups.size() == 2 && second == L'\u0645' &&
+        (first == L'\u062C' || first == L'\u064A')) {
+      i = run_end;
+      continue;
+    }
+    std::vector<CPDF_TextPage::CharInfo> reordered_chars;
+    std::vector<wchar_t> reordered_text;
+    reordered_chars.reserve(run_end - i);
+    reordered_text.reserve(run_end - i);
+    for (size_t g = groups.size(); g > 0; --g) {
+      for (size_t k = groups[g - 1].begin; k < groups[g - 1].end; ++k) {
+        reordered_chars.push_back(char_list[k]);
+        reordered_text.push_back(text_span[k]);
+      }
+    }
+    for (size_t k = 0; k < reordered_text.size(); ++k) {
+      char_list[i + k] = std::move(reordered_chars[k]);
+      text_span[i + k] = reordered_text[k];
+    }
+    i = run_end;
+  }
+}
+
 void NormalizeRtlWrapWordFragmentOnLine(
     std::deque<CPDF_TextPage::CharInfo>& char_list,
     WideTextBuffer& text_buf) {
@@ -1813,6 +2345,14 @@ void NormalizeRtlWrapWordFragmentOnLine(
   }
 
   if (frag->start < orphan->remove_end) {
+    return;
+  }
+
+  // LEG-023: a wrapped word's tail and its head sit on different rows. A
+  // consonant on the fragment's own row is an ordinary word (for example
+  // "... 1996 م" after a date), not an orphan, so leave the line alone.
+  if (fabsf(char_list[orphan->orphan_index].origin().y -
+            char_list[frag->start].origin().y) <= kWrapRowVerticalGap) {
     return;
   }
 
@@ -1859,10 +2399,14 @@ void NormalizeRtlWrapWordFragmentOnLine(
   // Build the moved word: the orphan goes at the front of the fragment's stream
   // order (stream order is visual, so the word reads correctly once emitted).
   std::vector<CPDF_TextPage::CharInfo> block;
+  std::vector<wchar_t> block_text;
   block.reserve(frag->end - frag->start + 1);
   block.push_back(char_list[orphan->orphan_index]);
+  block_text.push_back(text[orphan->orphan_index]);
   block.insert(block.end(), char_list.begin() + frag->start,
                char_list.begin() + frag->end);
+  block_text.insert(block_text.end(), text.begin() + frag->start,
+                    text.begin() + frag->end);
 
   // Reuse an existing space as the separator between the moved word and year.
   std::optional<CPDF_TextPage::CharInfo> separator;
@@ -1886,18 +2430,31 @@ void NormalizeRtlWrapWordFragmentOnLine(
     }
   }
 
+  // `insertion` and `insertion_text` are built together so char_list and
+  // text_buf stay strictly 1:1 (LEG-022). Text is copied from the line itself,
+  // not re-derived from CharInfo::unicode(), so U+FFFE markers survive.
   std::vector<CPDF_TextPage::CharInfo> insertion;
+  std::vector<wchar_t> insertion_text;
   if (separator && insert_at > 0 && rest_span[insert_at - 1] != L' ') {
     insertion.push_back(*separator);
+    insertion_text.push_back(L' ');
   }
   insertion.insert(insertion.end(), block.begin(), block.end());
+  insertion_text.insert(insertion_text.end(), block_text.begin(),
+                        block_text.end());
   if (separator) {
     insertion.push_back(*separator);
+    insertion_text.push_back(L' ');
   }
 
   char_list.insert(char_list.begin() + insert_at, insertion.begin(),
                    insertion.end());
-  RebuildTextBufferFromCharList(char_list, text_buf);
+  rest.insert(rest.begin() + insert_at, insertion_text.begin(),
+              insertion_text.end());
+  text_buf.Delete(0, text_buf.GetLength());
+  for (wchar_t ch : rest) {
+    text_buf.AppendChar(ch);
+  }
 
 #if PDFIUM_ARABIC_DIACRITIC_TRACE
   LogTracef("RtlWrapNormalize: moved fragment len=%zu before year at idx %zu",

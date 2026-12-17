@@ -6,10 +6,14 @@
 // stdout. Useful for verifying digit order in RTL documents.
 //
 // Usage:
-//   extract_arabic_text <file.pdf> [page_index] [--lines <from>-<to>]
+//   extract_arabic_text <file.pdf> [page_index] [--format text|md]
+//                       [--lines <from>-<to>] [--numbered]
+//                       [--no-page-heading]
 //
 // If page_index is omitted, all pages are printed. Page indices are 0-based.
 // --lines selects a 1-based inclusive line range on a single page.
+// --format md emits reconstructed Markdown; default text is unchanged.
+// --no-page-heading skips the "## Page N" banner (Markdown only).
 //
 // Build (from build directory):
 //   cmake --build . --target extract_arabic_text
@@ -17,6 +21,8 @@
 // Examples:
 //   ./extract_arabic_text circular.pdf
 //   ./extract_arabic_text circular.pdf 0
+//   ./extract_arabic_text circular.pdf 0 --format md
+//   ./extract_arabic_text circular.pdf 0 --format md --no-page-heading
 //   ./extract_arabic_text circular.pdf 0 --lines 3-10
 //   ./extract_arabic_text circular.pdf 0 --numbered
 //   ./extract_arabic_text circular.pdf 0 --lines 3-10 --numbered
@@ -27,9 +33,11 @@
 
 #include <vector>
 
+#include "core/fpdftext/cpdf_markdown_builder.h"
+#include "core/fpdftext/cpdf_textpage.h"
+#include "fpdfsdk/cpdfsdk_helpers.h"
 #include "public/fpdf_text.h"
 #include "public/fpdfview.h"
-#include "core/fpdftext/cpdf_textpage_diacritic_anchor.h"
 
 namespace {
 
@@ -38,33 +46,42 @@ struct LineSpan {
   int end;
 };
 
+enum class OutputFormat { kText, kMarkdown };
+
 struct Options {
   const char* pdf_path = nullptr;
   int page_index = -1;  // -1 = all pages
   int line_from = 0;    // 0 = no line filter (1-based when set)
   int line_to = 0;
   bool numbered = false;
+  bool page_heading = true;
+  OutputFormat format = OutputFormat::kText;
 };
 
 void PrintUsage(const char* program) {
   fprintf(stderr,
-          "Usage: %s <file.pdf> [page_index] [--lines <from>-<to>] "
-          "[--numbered]\n"
+          "Usage: %s <file.pdf> [page_index] [--format text|md] "
+          "[--lines <from>-<to>] [--numbered] [--no-page-heading]\n"
           "\n"
           "Extracts text via FPDFText_LoadPage / FPDFText_GetText and prints\n"
           "UTF-8 to stdout. Omit page_index to dump every page.\n"
           "\n"
+          "  --format    output mode: text (default) or md (Markdown)\n"
           "  --lines     1-based inclusive line range on a single page\n"
-          "              (requires page_index)\n"
+          "              (requires page_index; text mode only)\n"
           "  --numbered  prefix each line with its 1-based line number\n"
-          "              (e.g. \"3: ...\") for debug tracing\n"
+          "              (e.g. \"3: ...\"; text mode only)\n"
+          "  --no-page-heading\n"
+          "              omit the \"## Page N\" banner (Markdown only)\n"
           "\n"
           "Examples:\n"
           "  %s doc.pdf\n"
           "  %s doc.pdf 0\n"
+          "  %s doc.pdf 0 --format md\n"
+          "  %s doc.pdf 0 --format md --no-page-heading\n"
           "  %s doc.pdf 0 --lines 3-10\n"
           "  %s doc.pdf 0 --numbered\n",
-          program, program, program, program, program);
+          program, program, program, program, program, program, program);
 }
 
 bool ParseLineRange(const char* arg, int* from_line, int* to_line) {
@@ -98,6 +115,28 @@ bool ParseOptions(int argc, char* argv[], Options* options) {
       options->numbered = true;
       continue;
     }
+    if (strcmp(argv[i], "--no-page-heading") == 0) {
+      options->page_heading = false;
+      continue;
+    }
+    if (strcmp(argv[i], "--format") == 0) {
+      if (i + 1 >= argc) {
+        fprintf(stderr, "Missing argument for --format\n");
+        return false;
+      }
+      if (strcmp(argv[i + 1], "md") == 0 ||
+          strcmp(argv[i + 1], "markdown") == 0) {
+        options->format = OutputFormat::kMarkdown;
+      } else if (strcmp(argv[i + 1], "text") == 0) {
+        options->format = OutputFormat::kText;
+      } else {
+        fprintf(stderr, "Invalid --format value: %s (expected text|md)\n",
+                argv[i + 1]);
+        return false;
+      }
+      ++i;
+      continue;
+    }
     if (options->page_index >= 0) {
       fprintf(stderr, "Unexpected argument: %s\n", argv[i]);
       return false;
@@ -113,6 +152,15 @@ bool ParseOptions(int argc, char* argv[], Options* options) {
 
   if (options->line_from > 0 && options->page_index < 0) {
     fprintf(stderr, "--lines requires a page_index\n");
+    return false;
+  }
+  if (options->format == OutputFormat::kMarkdown &&
+      (options->numbered || options->line_from > 0)) {
+    fprintf(stderr, "--format md cannot be combined with --numbered or --lines\n");
+    return false;
+  }
+  if (!options->page_heading && options->format != OutputFormat::kMarkdown) {
+    fprintf(stderr, "--no-page-heading requires --format md\n");
     return false;
   }
   return true;
@@ -252,6 +300,40 @@ bool ExtractNumberedLines(FPDF_TEXTPAGE text_page,
   return ok;
 }
 
+bool ExtractPageMarkdown(FPDF_PAGE page, int page_index, bool page_heading) {
+  FPDF_TEXTPAGE text_page = FPDFText_LoadPage(page);
+  if (!text_page) {
+    fprintf(stderr, "FPDFText_LoadPage failed for page %d\n", page_index);
+    return false;
+  }
+
+  CPDF_TextPage* cpdf_text = CPDFTextPageFromFPDFTextPage(text_page);
+  if (!cpdf_text) {
+    fprintf(stderr, "Internal text page missing for page %d\n", page_index);
+    FPDFText_ClosePage(text_page);
+    return false;
+  }
+
+  if (cpdf_text->text_layer_kind() ==
+      CPDF_TextPage::TextLayerKind::kImageOnly) {
+    fprintf(stderr, "page %d: no native text layer / image-only page\n",
+            page_index);
+  }
+  if (page_heading) {
+    printf("## Page %d\n\n", page_index);
+  }
+  const ByteString md = cpdf_markdown::BuildPageMarkdown(*cpdf_text);
+  if (!md.IsEmpty()) {
+    fwrite(md.c_str(), 1, md.GetLength(), stdout);
+    if (md[md.GetLength() - 1] != '\n') {
+      fputc('\n', stdout);
+    }
+  }
+  fflush(stdout);
+  FPDFText_ClosePage(text_page);
+  return true;
+}
+
 bool ExtractPageText(FPDF_PAGE page,
                      int page_index,
                      int line_from,
@@ -265,6 +347,12 @@ bool ExtractPageText(FPDF_PAGE page,
 
   const int char_count = FPDFText_CountChars(text_page);
   if (char_count <= 0) {
+    CPDF_TextPage* cpdf_text = CPDFTextPageFromFPDFTextPage(text_page);
+    if (cpdf_text && cpdf_text->text_layer_kind() ==
+                         CPDF_TextPage::TextLayerKind::kImageOnly) {
+      fprintf(stderr, "page %d: no native text layer / image-only page\n",
+              page_index);
+    }
     printf("--- page %d (empty) ---\n", page_index);
     FPDFText_ClosePage(text_page);
     return true;
@@ -384,15 +472,21 @@ int main(int argc, char* argv[]) {
   for (int i = first_page; i <= last_page; ++i) {
     FPDF_PAGE page = FPDF_LoadPage(document, i);
     if (!page) {
+      // LEG-042: a cover or a broken page must not drop the pages after it.
       fprintf(stderr, "FPDF_LoadPage failed for page %d\n", i);
       ok = false;
-      break;
+      continue;
     }
-    ok = ExtractPageText(page, i, options.line_from, options.line_to,
-                         options.numbered);
+    bool page_ok = false;
+    if (options.format == OutputFormat::kMarkdown) {
+      page_ok = ExtractPageMarkdown(page, i, options.page_heading);
+    } else {
+      page_ok = ExtractPageText(page, i, options.line_from, options.line_to,
+                                options.numbered);
+    }
     FPDF_ClosePage(page);
-    if (!ok) {
-      break;
+    if (!page_ok) {
+      ok = false;
     }
   }
 

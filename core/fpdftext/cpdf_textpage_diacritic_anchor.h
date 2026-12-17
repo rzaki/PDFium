@@ -50,7 +50,9 @@ struct ArabicLayoutContext {
                       pdfium::span<const wchar_t> temp_line,
                       const std::deque<CPDF_TextPage::CharInfo>& temp_chars,
                       const CFX_Matrix& display_matrix,
-                      bool table_boundary = false);
+                      bool table_boundary = false,
+                      const CFX_Matrix& prev_form_matrix = CFX_Matrix(),
+                      const CFX_Matrix& incoming_form_matrix = CFX_Matrix());
 
   const cpdf_textpage_arabic_char::ArabicChar& incoming() const {
     return incoming_char_;
@@ -71,6 +73,10 @@ struct ArabicLayoutContext {
   // a table-frame boundary (one inside a bordered table, the other outside, or
   // in different tables). Line breaks must never be suppressed across it.
   bool table_boundary;
+  // LEG-020: Form XObject matrices mapping `prev_object` and `incoming_object`
+  // rects into page space (identity for direct page-level text objects).
+  CFX_Matrix prev_form_matrix;
+  CFX_Matrix incoming_form_matrix;
 
   bool HasLastTempArabicWordLetter() const {
     return last_temp_char && last_char_.IsArabicWordLetter();
@@ -179,6 +185,17 @@ void NormalizeLamPlainAlefLigatureOrderOnLine(
     WideTextBuffer& text_buf,
     const CFX_Matrix& display_matrix);
 
+// LEG-051: a ToUnicode ligature expands to two or more logical Arabic bases
+// that share one display box. Visual X-sort keeps that logical order (equal
+// centers), and the RTL emit then transposes the pair (`المادة` → `املادة`).
+// Reverse every such tied run into visual order so the emit restores logical
+// order, and keep every scalar (a trailing letter is reordered, not dropped).
+// A tied alef + lam is already the lam-alef visual order and is left alone.
+void NormalizeTiedArabicDigraphOrderOnLine(
+    std::deque<CPDF_TextPage::CharInfo>& char_list,
+    WideTextBuffer& text_buf,
+    const CFX_Matrix& display_matrix);
+
 void AppendIndexAwareRtlEmitOrder(
     pdfium::span<const wchar_t> text,
     const std::deque<CPDF_TextPage::CharInfo>& char_list,
@@ -198,11 +215,21 @@ struct EmitStep {
   bool rtl = false;
 };
 
+// A visual gap starts a new BiDi isolate (LEG-015) only when it is wider than
+// both this multiple of the line's median glyph-center gap and
+// kGapIsolateMinAbsolute. The absolute floor keeps a justified word space,
+// which can be several times the median letter gap, in the same isolate.
+inline constexpr float kGapIsolateMedianRatio = 3.0f;
+inline constexpr float kGapIsolateMinAbsolute = 40.0f;
+
 // Plans the logical emission order of a visual-LTR line. BiDi segmentation
 // runs on base letters only (anchored kPiece marks travel with their base),
 // because Arabic marks are NSM and would otherwise form their own segments
 // and be emitted before their base. If `text` and `char_list` are out of
-// sync, the raw line is segmented instead.
+// sync, the raw line is segmented instead. A gap wider than
+// `kGapIsolateMedianRatio` times the median glyph-center gap and
+// `kGapIsolateMinAbsolute` is segmented on its own, so a cell does not lend
+// its direction to the next cell. A gap between ASCII digits does not.
 std::vector<EmitStep> BuildLineEmitPlan(
     pdfium::span<const wchar_t> text,
     const std::deque<CPDF_TextPage::CharInfo>& char_list,

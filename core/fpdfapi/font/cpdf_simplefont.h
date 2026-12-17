@@ -53,6 +53,10 @@ class CPDF_SimpleFont : public CPDF_Font {
   CPDF_FontEncoding encoding_{FontEncoding::kBuiltin};
   FontEncoding base_encoding_ = FontEncoding::kBuiltin;
   bool use_font_width_ = false;
+  // 0 = none, 1 = fi, 2 = fl. Kept after char_names_ is cleared. Set only
+  // from the encoding glyph name (f_i / fi / f_l / fl), not from a small-cap
+  // ".sc" name.
+  std::array<uint8_t, kInternalTableSize> latin_ligature_{};
   std::vector<ByteString> char_names_;
   std::array<uint16_t, kInternalTableSize> glyph_index_;
   std::array<uint16_t, kInternalTableSize> char_width_;

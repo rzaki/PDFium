@@ -81,6 +81,9 @@ CFX_BidiString::CFX_BidiString(const WideString& str) : str_(str) {
         return seg.direction == CFX_BidiChar::Direction::kLeft;
       });
 
+  // Visual segment order for an RTL paragraph. Logical /ActualText must not
+  // be passed through this reversal: when nR2L >= nL2R it swaps bilingual
+  // segment order (LEG-044). BuildLineEmitPlan emits those lines in place.
   if (nR2L > 0 && nR2L >= nL2R) {
     SetOverallDirectionRight();
   }
