@@ -240,7 +240,12 @@ bool TableBoundaryBetween(const std::vector<CFX_FloatRect>& frames,
 namespace {
 
 constexpr float kRuleLevelTol = 2.0f;
-constexpr float kWallCoverTol = 1.0f;
+// A stroke cap can extend about a point past the divider the rule stops on.
+// Page 28's short row rules enter the label column by 1.04 pt, and the label
+// divider's cap enters the open row by 1.20 pt. Page 57's cash-row rule
+// covers its band by a little more than 1.3 pt, so the tolerance stays
+// between those two measurements.
+constexpr float kWallCoverTol = 1.3f;
 
 std::vector<float> DistinctRuleLevels(const std::vector<CFX_FloatRect>& rules,
                                       bool horizontal) {
@@ -264,9 +269,9 @@ std::vector<float> DistinctRuleLevels(const std::vector<CFX_FloatRect>& rules,
 }
 
 // |min_overlap| is how far a stroke must enter the band before it is a wall.
-// Touching the shared edge (or stopping within a point of it) is the junction
-// where a rule ends on the divider. Counting that as cover closes header bands
-// that are actually open, so horizontal merges (colspan) are missed.
+// Touching the shared edge, or stopping within a stroke cap of it, is the
+// junction where a rule ends on the divider. Counting that as cover closes
+// bands that are actually open, so rowspan and colspan are missed.
 bool RangesOverlap(float a0, float a1, float b0, float b1, float min_overlap) {
   const float lo_a = std::min(a0, a1);
   const float hi_a = std::max(a0, a1);

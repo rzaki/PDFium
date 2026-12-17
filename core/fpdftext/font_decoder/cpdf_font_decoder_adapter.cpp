@@ -296,6 +296,12 @@ WideString ApplyDisplayConflictPolicy(
   return tounicode;
 }
 
+bool CPDF_FontDecoderAdapter::IsKashidaDrop(CPDF_Font* font,
+                                           uint32_t char_code,
+                                           wchar_t tounicode) {
+  return IsKashidaFragment(font, char_code, tounicode);
+}
+
 bool ShouldDropOmittedGlyph(const WideString& tounicode,
                             const WideString& resolved,
                             bool reference_omits_glyph) {

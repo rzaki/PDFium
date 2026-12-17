@@ -14,7 +14,11 @@
 
 namespace {
 
+using cpdf_markdown::BuildRuledTable;
 using cpdf_markdown::BuildRuledTableMarkdown;
+using cpdf_markdown::BuiltRuledTable;
+using cpdf_markdown::EmitBuiltRuledTable;
+using cpdf_markdown::MergeContinuationSlice;
 using cpdf_markdown::FoldRepeatedSlotTables;
 using cpdf_markdown::FormatProseMarkdown;
 using cpdf_markdown::LooksLikeHeader;
@@ -595,6 +599,109 @@ TEST(MarkdownTableTest, DriftedVerticalStackStaysOneWord) {
       ToUtf8(BuildRuledTableMarkdown(frame, chars, &consumed));
   EXPECT_NE(std::string::npos, utf8.find("\xd9\x81\xd8\xb1\xd8\xb5"));
   EXPECT_EQ(std::string::npos, utf8.find("<br>"));
+}
+
+TEST(MarkdownTableTest, StrokeCapDoesNotSplitARotatedLabel) {
+  // Page 28: the row rule stops on the divider, and the stroke cap enters the
+  // label column by a little over a point. The label spans both rows.
+  cpdf_textpage_table_frame::TableFrame frame;
+  frame.bounds = CFX_FloatRect(0, 0, 80, 80);
+  frame.horizontal_rules = {
+      CFX_FloatRect(0, 79.5f, 80, 80),
+      CFX_FloatRect(0, 39.5f, 51.2f, 40.5f),
+      CFX_FloatRect(0, 0, 80, 0.5f),
+  };
+  frame.vertical_rules = {
+      CFX_FloatRect(0, 0, 0.5f, 80),
+      CFX_FloatRect(49.5f, 0, 50.5f, 80),
+      CFX_FloatRect(79.5f, 0, 80, 80),
+  };
+  std::vector<MarkdownChar> chars = {
+      MakeChar(0, 0x0623, 62, 28, 70, 34),  // أ
+      MakeChar(1, 0x0644, 62, 36, 70, 42),  // ل
+      MakeChar(2, 0x064A, 62, 44, 70, 50),  // ي
+      MakeChar(3, L'1', 12, 52, 20, 64),
+      MakeChar(4, L'2', 12, 16, 20, 28),
+  };
+  std::vector<bool> consumed;
+  const std::string utf8 =
+      ToUtf8(BuildRuledTableMarkdown(frame, chars, &consumed));
+  EXPECT_NE(std::string::npos, utf8.find("rowspan=\"2\""));
+  EXPECT_NE(std::string::npos, utf8.find("\xd8\xa3\xd9\x84\xd9\x8a"));
+  EXPECT_EQ(std::string::npos, utf8.find("\xd8\xa3</td>"));
+}
+
+TEST(MarkdownTableTest, LooseSideBySideHeaderStacksStayWhole) {
+  // Page 41: rotated stacks whose letters overlap, and a word gap of about
+  // 3 pt with no space glyph in the cell. Reading across the baselines
+  // interleaves the letters.
+  cpdf_textpage_table_frame::TableFrame frame;
+  frame.bounds = CFX_FloatRect(0, 0, 80, 90);
+  frame.horizontal_rules = {
+      CFX_FloatRect(0, 89.5f, 80, 90),
+      CFX_FloatRect(0, 0, 80, 0.5f),
+  };
+  frame.vertical_rules = {
+      CFX_FloatRect(0, 0, 0.5f, 90),
+      CFX_FloatRect(79.5f, 0, 80, 90),
+  };
+  std::vector<MarkdownChar> chars = {
+      MakeChar(10, 0x0645, 48, 10, 54, 16),   // م
+      MakeChar(30, 0x0636, 28, 10, 34, 16),   // ض
+      MakeChar(12, 0x0628, 48, 15, 54, 21),   // ب
+      MakeChar(31, 0x0645, 28, 15, 34, 21),   // م
+      MakeChar(14, 0x0631, 48, 20, 54, 26),   // ر
+      MakeChar(32, 0x0627, 28, 20, 34, 26),   // ا
+      MakeChar(16, 0x0631, 48, 25, 54, 31),   // ر
+      MakeChar(33, 0x0646, 28, 25, 34, 31),   // ن
+      MakeChar(18, 0x0627, 48, 30, 54, 36),   // ا
+      MakeChar(34, 0x0627, 28, 30, 34, 36),   // ا
+      MakeChar(20, 0x062A, 48, 35, 54, 41),   // ت
+      MakeChar(35, 0x062A, 28, 35, 34, 41),   // ت
+      MakeChar(36, 0x0623, 28, 44, 34, 50),   // أ  3 pt after ضمانات
+      MakeChar(37, 0x0648, 28, 49, 34, 55),   // و
+      // Index order can park another stack's space between two touching
+      // letters. That space is not a break in this word.
+      MakeChar(11, L' ', 28, 16, 29, 18),
+  };
+  std::vector<bool> consumed;
+  const std::string utf8 =
+      ToUtf8(BuildRuledTableMarkdown(frame, chars, &consumed));
+  EXPECT_NE(std::string::npos,
+            utf8.find("\xd9\x85\xd8\xa8\xd8\xb1\xd8\xb1\xd8\xa7\xd8\xaa "
+                      "\xd8\xb6\xd9\x85\xd8\xa7\xd9\x86\xd8\xa7\xd8\xaa "
+                      "\xd8\xa3\xd9\x88"));
+  EXPECT_EQ(std::string::npos, utf8.find("<br>"));
+}
+
+TEST(MarkdownTableTest, RotatedDigitsStayOneNumber) {
+  // Page 21: ٥ and ٠ are 1.9 pt apart inside a rotated stack. That gap is
+  // not a word space.
+  cpdf_textpage_table_frame::TableFrame frame;
+  frame.bounds = CFX_FloatRect(0, 0, 80, 80);
+  frame.horizontal_rules = {
+      CFX_FloatRect(0, 79.5f, 80, 80),
+      CFX_FloatRect(0, 0, 80, 0.5f),
+  };
+  frame.vertical_rules = {
+      CFX_FloatRect(0, 0, 0.5f, 80),
+      CFX_FloatRect(79.5f, 0, 80, 80),
+  };
+  std::vector<MarkdownChar> chars = {
+      MakeChar(0, 0x062A, 48, 10, 54, 16),     // ت
+      MakeChar(1, 0x0665, 28, 10, 34, 16),     // ٥
+      MakeChar(2, 0x062C, 48, 15, 54, 21),     // ج
+      MakeChar(3, 0x0660, 28, 17.9f, 34, 23),  // ٠  1.9 pt above ٥
+      MakeChar(4, 0x0627, 48, 20, 54, 26),     // ا
+      MakeChar(5, 0x066A, 28, 22.5f, 34, 28),  // ٪ overlaps ٠
+      MakeChar(6, 0x0648, 48, 25, 54, 31),     // و
+      MakeChar(7, 0x0632, 48, 30, 54, 36),     // ز
+  };
+  std::vector<bool> consumed;
+  const std::string utf8 =
+      ToUtf8(BuildRuledTableMarkdown(frame, chars, &consumed));
+  EXPECT_NE(std::string::npos, utf8.find("\xD9\xA5\xD9\xA0"));
+  EXPECT_EQ(std::string::npos, utf8.find("\xD9\xA5 \xD9\xA0"));
 }
 
 TEST(MarkdownTableTest, SideBySideVerticalWordsStayWhole) {
@@ -1325,6 +1432,30 @@ TEST(MarkdownTableTest, DetachedPeriodAndParenthesesStayWithTheCell) {
   EXPECT_EQ(std::string::npos, utf8.find("<br>(<br>"));
 }
 
+TEST(MarkdownTableTest, MirroredEasternReferenceParenthesesAreRestored) {
+  cpdf_textpage_table_frame::TableFrame frame;
+  frame.bounds = CFX_FloatRect(0, 0, 120, 40);
+  frame.horizontal_rules = {
+      CFX_FloatRect(0, 39.5f, 120, 40),
+      CFX_FloatRect(0, 0, 120, 0.5f),
+  };
+  frame.vertical_rules = {
+      CFX_FloatRect(0, 0, 0.5f, 40),
+      CFX_FloatRect(119.5f, 0, 120, 40),
+  };
+  std::vector<MarkdownChar> chars = {
+      MakeChar(0, L')', 20, 12, 28, 24),
+      MakeChar(1, 0x0661, 30, 12, 38, 24),  // ١
+      MakeChar(2, 0x0664, 40, 12, 48, 24),  // ٤
+      MakeChar(3, L'(', 50, 12, 58, 24),
+  };
+  std::vector<bool> consumed;
+  const std::string utf8 =
+      ToUtf8(BuildRuledTableMarkdown(frame, chars, &consumed));
+  EXPECT_NE(std::string::npos, utf8.find("(\xd9\xa1\xd9\xa4)"));
+  EXPECT_EQ(std::string::npos, utf8.find(")\xd9\xa1\xd9\xa4("));
+}
+
 ProseLine MakeLine(const wchar_t* text,
                    float y,
                    float left,
@@ -1371,6 +1502,186 @@ TEST(MarkdownProseTest, ShortSideBySideLabelsStayProse) {
       cpdf_markdown::FoldSideBySideTables(lines);
   EXPECT_TRUE(fold.tables.empty());
   EXPECT_EQ(4u, fold.prose.size());
+}
+
+TEST(MarkdownTableTest, MultilineMirroredParenthesesAreRestored) {
+  cpdf_textpage_table_frame::TableFrame frame;
+  frame.bounds = CFX_FloatRect(0, 0, 80, 80);
+  frame.horizontal_rules = {
+      CFX_FloatRect(0, 79.5f, 80, 80),
+      CFX_FloatRect(0, 40, 80, 40.5f),
+      CFX_FloatRect(0, 0, 80, 0.5f),
+  };
+  frame.vertical_rules = {
+      CFX_FloatRect(0, 0, 0.5f, 80),
+      CFX_FloatRect(39.5f, 0, 40, 80),
+      CFX_FloatRect(79.5f, 0, 80, 80),
+  };
+  // Two stacked Arabic lines in the right-hand cell, with the parentheses
+  // mirrored across the line break. The left cell keeps the grid from being
+  // a single column.
+  std::vector<MarkdownChar> chars = {
+      MakeChar(0, L')', 50, 62, 56, 72),
+      MakeChar(1, 0x0643, 58, 62, 66, 72),  // ك
+      MakeChar(2, 0x0645, 66, 62, 74, 72),  // م
+      MakeChar(3, 0x0627, 50, 48, 56, 58),  // ا
+      MakeChar(4, L'(', 58, 48, 64, 58),
+      MakeChar(5, 0x0647, 20, 62, 28, 72),  // ه
+  };
+  std::vector<bool> consumed;
+  const std::string utf8 =
+      ToUtf8(BuildRuledTableMarkdown(frame, chars, &consumed));
+  EXPECT_NE(std::string::npos, utf8.find("(\xd9\x83\xd9\x85<br>\xd8\xa7)"));
+  EXPECT_EQ(std::string::npos, utf8.find(")\xd9\x83"));
+}
+
+TEST(MarkdownTableTest, ContinuationSlicesMergeOnColumnNumbers) {
+  auto slice = [](float bottom, float top, wchar_t first, wchar_t second,
+                  int rows) {
+    cpdf_textpage_table_frame::TableFrame frame;
+    frame.bounds = CFX_FloatRect(0, bottom, 80, top);
+    const float step = (top - bottom) / static_cast<float>(rows);
+    for (int r = 0; r <= rows; ++r) {
+      const float y = top - step * static_cast<float>(r);
+      frame.horizontal_rules.push_back(CFX_FloatRect(0, y - 0.2f, 80, y + 0.2f));
+    }
+    frame.vertical_rules = {
+        CFX_FloatRect(0, bottom, 0.4f, top),
+        CFX_FloatRect(39.8f, bottom, 40.2f, top),
+        CFX_FloatRect(79.6f, bottom, 80, top),
+    };
+    (void)first;
+    (void)second;
+    return frame;
+  };
+  // Upper slice: numbers ١ ٢, a header that spans both columns, one empty row.
+  cpdf_textpage_table_frame::TableFrame upper = slice(50, 110, 0, 0, 3);
+  // The header row has no divider, so the slice is an HTML table.
+  upper.vertical_rules[1] = CFX_FloatRect(39.8f, 90, 40.2f, 110);
+  // Lower slice: numbers ٣ ٤, a header, and one empty row.
+  cpdf_textpage_table_frame::TableFrame lower = slice(0, 40, 0, 0, 3);
+  lower.vertical_rules[1] = CFX_FloatRect(39.8f, 26.f, 40.2f, 40);
+
+  std::vector<MarkdownChar> chars = {
+      MakeChar(0, 0x0661, 62, 96, 70, 106),
+      MakeChar(1, 0x0662, 22, 96, 30, 106),
+      MakeChar(2, 0x0645, 30, 74, 50, 86),
+      MakeChar(3, 0x0646, 55, 22, 63, 28),
+      MakeChar(4, 0x0663, 62, 32, 70, 38),
+      MakeChar(5, 0x0664, 22, 32, 30, 38),
+      MakeChar(6, 0x0647, 30, 22, 50, 28),
+  };
+
+  std::vector<bool> consumed;
+  BuiltRuledTable upper_table;
+  BuiltRuledTable lower_table;
+  ASSERT_TRUE(BuildRuledTable(upper, chars, &consumed, &upper_table));
+  std::vector<bool> consumed_lower;
+  ASSERT_TRUE(BuildRuledTable(lower, chars, &consumed_lower, &lower_table));
+  ASSERT_TRUE(MergeContinuationSlice(&upper_table, lower_table));
+  const std::string utf8 = ToUtf8(EmitBuiltRuledTable(upper_table));
+  EXPECT_NE(std::string::npos, utf8.find("\xd9\xa1"));
+  EXPECT_NE(std::string::npos, utf8.find("\xd9\xa4"));
+  // One table, four columns.
+  EXPECT_EQ(std::string::npos, utf8.find("</table>\n<table>"));
+  const size_t first_row = utf8.find("<tr>");
+  const size_t first_row_end = utf8.find("</tr>", first_row);
+  ASSERT_NE(std::string::npos, first_row);
+  ASSERT_NE(std::string::npos, first_row_end);
+  size_t cells = 0;
+  for (size_t i = first_row; i < first_row_end; ++i) {
+    if (utf8.compare(i, 4, "<td>") == 0 || utf8.compare(i, 4, "<td ") == 0) {
+      ++cells;
+    }
+  }
+  EXPECT_EQ(4u, cells);
+}
+
+TEST(MarkdownTableTest, SeparateTablesStayApartWithoutColumnNumbers) {
+  cpdf_textpage_table_frame::TableFrame upper;
+  upper.bounds = CFX_FloatRect(0, 50, 80, 110);
+  upper.horizontal_rules = {
+      CFX_FloatRect(0, 109.8f, 80, 110),
+      CFX_FloatRect(0, 79.8f, 80, 80.2f),
+      CFX_FloatRect(0, 50, 80, 50.2f),
+  };
+  upper.vertical_rules = {
+      CFX_FloatRect(0, 50, 0.4f, 110),
+      CFX_FloatRect(39.8f, 50, 40.2f, 110),
+      CFX_FloatRect(79.6f, 50, 80, 110),
+  };
+  cpdf_textpage_table_frame::TableFrame lower = upper;
+  lower.bounds = CFX_FloatRect(0, 0, 80, 40);
+  lower.horizontal_rules = {
+      CFX_FloatRect(0, 39.8f, 80, 40),
+      CFX_FloatRect(0, 19.8f, 80, 20.2f),
+      CFX_FloatRect(0, 0, 80, 0.2f),
+  };
+  lower.vertical_rules = {
+      CFX_FloatRect(0, 0, 0.4f, 40),
+      CFX_FloatRect(39.8f, 0, 40.2f, 40),
+      CFX_FloatRect(79.6f, 0, 80, 40),
+  };
+  std::vector<MarkdownChar> chars = {
+      MakeChar(0, 0x0645, 55, 90, 65, 102),
+      MakeChar(1, 0x0646, 15, 90, 25, 102),
+      MakeChar(2, 0x0647, 55, 55, 65, 67),
+      MakeChar(3, 0x0648, 55, 24, 65, 36),
+      MakeChar(4, 0x064a, 15, 24, 25, 36),
+  };
+  std::vector<bool> consumed;
+  BuiltRuledTable upper_table;
+  BuiltRuledTable lower_table;
+  ASSERT_TRUE(BuildRuledTable(upper, chars, &consumed, &upper_table));
+  std::vector<bool> consumed_lower;
+  ASSERT_TRUE(BuildRuledTable(lower, chars, &consumed_lower, &lower_table));
+  EXPECT_FALSE(MergeContinuationSlice(&upper_table, lower_table));
+}
+
+TEST(MarkdownProseTest, RotatedMarginRunsBecomeWholeLines) {
+  std::vector<MarkdownChar> chars;
+  // Three vertical runs. Stream order interleaves them; each run is read
+  // from the top down.
+  const wchar_t runs[3][12] = {
+      {0x0646, 0x0639, 0x0645, 0x064A, 0x0645, 0x0631, 0x0642, 0x0645, 0x0627,
+       0x0644, 0x0649, 0x0643},
+      {0x0639, 0x0646, 0x0645, 0x062F, 0x064A, 0x0648, 0x0646, 0x064A, 0x0629,
+       0x0627, 0x0644, 0x0639},
+      {0x0643, 0x0627, 0x0641, 0x0629, 0x0627, 0x0644, 0x0628, 0x0646, 0x0648,
+       0x0643, 0x0627, 0x0644},
+  };
+  // 90-degree matrix: the run is rotated, which the margin reader requires.
+  const CFX_Matrix rotated(0.f, 1.f, -1.f, 0.f, 0.f, 0.f);
+  size_t index = 0;
+  for (int step = 0; step < 24; ++step) {
+    for (int run = 0; run < 3; ++run) {
+      const float x = 10.f + static_cast<float>(run) * 16.f;
+      // The first letter of each run sits at the bottom.
+      const float y = 20.f + static_cast<float>(step) * 6.f;
+      chars.push_back(MakeChar(index++, runs[run][step % 12], x, y, x + 6.f,
+                               y + 7.f, rotated));
+    }
+  }
+  std::vector<bool> consumed(chars.size(), false);
+  const std::vector<ProseLine> lines =
+      cpdf_markdown::BuildRotatedMarginLines(chars, &consumed, {});
+  ASSERT_EQ(3u, lines.size());
+  EXPECT_EQ(WideString(L"\u0646\u0639\u0645\u064A\u0645\u0631\u0642\u0645"
+                       L"\u0627\u0644\u064A\u0643"
+                       L"\u0646\u0639\u0645\u064A\u0645\u0631\u0642\u0645"
+                       L"\u0627\u0644\u064A\u0643"),
+            lines[0].text);
+  EXPECT_EQ(WideString(L"\u0639\u0646\u0645\u062F\u064A\u0648\u0646\u064A"
+                       L"\u0629\u0627\u0644\u0639"
+                       L"\u0639\u0646\u0645\u062F\u064A\u0648\u0646\u064A"
+                       L"\u0629\u0627\u0644\u0639"),
+            lines[1].text);
+  EXPECT_EQ(WideString(L"\u0643\u0627\u0641\u0629\u0627\u0644\u0628\u0646"
+                       L"\u0648\u0643\u0627\u0644"
+                       L"\u0643\u0627\u0641\u0629\u0627\u0644\u0628\u0646"
+                       L"\u0648\u0643\u0627\u0644"),
+            lines[2].text);
+  EXPECT_TRUE(consumed[0]);
 }
 
 TEST(MarkdownProseTest, BilingualColumnsStayProse) {

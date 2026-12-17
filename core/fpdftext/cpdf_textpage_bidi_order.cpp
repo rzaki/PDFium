@@ -1280,6 +1280,8 @@ bool IsLatinTokenChar(wchar_t ch) {
   return IsAsciiLetter(ch) || IsLineDigit(ch) || ch == L' ' || ch == L'\t';
 }
 
+WideString RepairMirroredPhrases(WideString references);
+
 WideString RepairParentheses(WideString line) {
   // "(CD(" at the end of a Latin token is a mirrored close.
   WideString out;
@@ -1310,6 +1312,10 @@ WideString RepairParentheses(WideString line) {
     out += L')';
     i = j;
   }
+  // Repair mirrored phrases before the space drop. That drop treats a ")"
+  // after a Latin letter as a close, and an earlier "(" can make it remove
+  // the space in front of a mirrored opener such as "x )نموذجي(".
+  out = RepairMirroredPhrases(out);
   // Drop the space in "(Mainframe )".
   WideString tight;
   for (size_t i = 0; i < out.GetLength(); ++i) {
@@ -1362,7 +1368,246 @@ WideString RepairParentheses(WideString line) {
     }
     repaired += tight[i];
   }
-  return repaired;
+  // ")١/أ(" and ")6(" are mirrored references. A space before an ASCII digit
+  // stays, so a formula fragment such as ") 2(" is not rewritten. Eastern
+  // digits may keep the space the rotated form title drew: ") ١/أ(".
+  WideString references;
+  for (size_t i = 0; i < repaired.GetLength(); ++i) {
+    if (repaired[i] != L')') {
+      references += repaired[i];
+      continue;
+    }
+    size_t j = i + 1;
+    bool saw_space = false;
+    while (j < repaired.GetLength() && repaired[j] == L' ') {
+      saw_space = true;
+      ++j;
+    }
+    const size_t digits = j;
+    bool eastern = false;
+    bool ascii = false;
+    while (j < repaired.GetLength() && IsLineDigit(repaired[j])) {
+      if (repaired[j] >= L'0' && repaired[j] <= L'9') {
+        ascii = true;
+      } else {
+        eastern = true;
+      }
+      ++j;
+    }
+    if (j == digits || (ascii && eastern)) {
+      references += repaired[i];
+      continue;
+    }
+    if (j < repaired.GetLength() && repaired[j] == L'/') {
+      size_t letter = j + 1;
+      while (letter < repaired.GetLength() && repaired[letter] == L' ') {
+        ++letter;
+      }
+      if (letter >= repaired.GetLength() || !IsArabicLetter(repaired[letter])) {
+        references += repaired[i];
+        continue;
+      }
+      j = letter + 1;
+    }
+    while (j < repaired.GetLength() && repaired[j] == L' ') {
+      saw_space = true;
+      ++j;
+    }
+    if (j >= repaired.GetLength() || repaired[j] != L'(' ||
+        (ascii && saw_space)) {
+      references += repaired[i];
+      continue;
+    }
+    references += L'(';
+    for (size_t k = i + 1; k < j; ++k) {
+      references += repaired[k];
+    }
+    references += L')';
+    i = j;
+  }
+  return references;
+}
+
+// A mirrored opener is ")" at the start, or after a space, newline, or
+// punctuation. A ")" right after a letter is a real close, and a ")" right
+// after a digit is a list marker such as "٤) تاريخ". A ")" that already
+// closes an open "(" is a real close even when a star or a space sits in
+// front of it, so a second pass leaves "(***)" and "(نموذجي)" unchanged.
+WideString RepairMirroredPhrases(WideString references) {
+  auto mirrored_opener = [](const WideString& text, const WideString& repaired,
+                            size_t i) {
+    if (i > 0) {
+      const wchar_t prev = text[i - 1];
+      if (IsArabicLetter(prev) || IsAsciiLetter(prev) || IsLineDigit(prev)) {
+        return false;
+      }
+    }
+    int open = 0;
+    for (size_t k = 0; k < repaired.GetLength(); ++k) {
+      if (repaired[k] == L'(') {
+        ++open;
+      } else if (repaired[k] == L')' && open > 0) {
+        --open;
+      }
+    }
+    return open == 0;
+  };
+  WideString phrases;
+  for (size_t i = 0; i < references.GetLength(); ++i) {
+    if (references[i] != L')' ||
+        !mirrored_opener(references, phrases, i)) {
+      phrases += references[i];
+      continue;
+    }
+    const size_t inner = i + 1;
+    // ")*(", ")**(", ")*** (" and ")****(" are mirrored footnote marks.
+    size_t stars = inner;
+    while (stars < references.GetLength() && references[stars] == L'*') {
+      ++stars;
+    }
+    if (stars > inner) {
+      size_t close = stars;
+      while (close < references.GetLength() &&
+             (references[close] == L' ' || references[close] == L'\n')) {
+        ++close;
+      }
+      if (close < references.GetLength() && references[close] == L'(') {
+        phrases += L'(';
+        for (size_t k = inner; k < stars; ++k) {
+          phrases += references[k];
+        }
+        phrases += L')';
+        i = close;
+        continue;
+      }
+    }
+    // ")11 + 12 + 13(" is a mirrored formula. ") 2(" has no plus and stays.
+    size_t formula = inner;
+    bool saw_digit = false;
+    bool saw_plus = false;
+    while (formula < references.GetLength()) {
+      const wchar_t ch = references[formula];
+      if (IsLineDigit(ch)) {
+        saw_digit = true;
+        ++formula;
+        continue;
+      }
+      if (ch == L'+') {
+        saw_plus = true;
+        ++formula;
+        continue;
+      }
+      if (ch == L' ' || ch == L'\t' || ch == L'\n') {
+        ++formula;
+        continue;
+      }
+      break;
+    }
+    if (saw_digit && saw_plus && formula < references.GetLength() &&
+        references[formula] == L'(') {
+      phrases += L'(';
+      for (size_t k = inner; k < formula; ++k) {
+        phrases += references[k];
+      }
+      phrases += L')';
+      i = formula;
+      continue;
+    }
+    // ")CD )" is a mirrored Latin token.
+    size_t latin = inner;
+    while (latin < references.GetLength() && IsAsciiLetter(references[latin])) {
+      ++latin;
+    }
+    if (latin > inner) {
+      size_t close = latin;
+      while (close < references.GetLength() && references[close] == L' ') {
+        ++close;
+      }
+      if (close < references.GetLength() && references[close] == L')') {
+        phrases += L'(';
+        for (size_t k = inner; k < latin; ++k) {
+          phrases += references[k];
+        }
+        phrases += L')';
+        i = close;
+        continue;
+      }
+    }
+    // ")النقدية وغير النقدية(" and ")٪(". A trailing mark after the close,
+    // as in ")كما هو فعلا(ً", stays outside the restored pair.
+    // A list marker such as "هـ ) رأس المال (مقومة" is followed by a real
+    // opening "(", and that parenthetical closes with ")". Leave it.
+    auto opens_real_parenthetical = [](const WideString& text, size_t open) {
+      if (open + 1 < text.GetLength()) {
+        const wchar_t next = text[open + 1];
+        if (IsArabicLetter(next) || IsAsciiLetter(next) || IsLineDigit(next)) {
+          return true;
+        }
+      }
+      // "( البنوك" opens a parenthetical that may close on the next line.
+      // A mirrored closer such as "دينار (" is preceded by a space and ends
+      // the phrase, so a following letter means this "(" is a real open.
+      if (open > 0 && (text[open - 1] == L' ' || text[open - 1] == L'\t')) {
+        size_t after = open + 1;
+        while (after < text.GetLength() &&
+               (text[after] == L' ' || text[after] == L'\t')) {
+          ++after;
+        }
+        if (after < text.GetLength() &&
+            (IsArabicLetter(text[after]) || IsAsciiLetter(text[after]) ||
+             IsLineDigit(text[after]))) {
+          return true;
+        }
+      }
+      for (size_t k = open + 1; k < text.GetLength(); ++k) {
+        if (text[k] == L'(') {
+          return false;
+        }
+        if (text[k] != L')' || k == 0) {
+          continue;
+        }
+        const wchar_t prev = text[k - 1];
+        if (IsArabicLetter(prev) || IsAsciiLetter(prev) || IsLineDigit(prev) ||
+            (prev >= 0x064B && prev <= 0x0652) || prev == 0x0670) {
+          return true;
+        }
+      }
+      return false;
+    };
+    size_t end = inner;
+    bool arabic = false;
+    bool plus = false;
+    while (end < references.GetLength() && references[end] != L'(' &&
+           references[end] != L')') {
+      if (IsArabicLetter(references[end])) {
+        arabic = true;
+      }
+      if (references[end] == L'+') {
+        plus = true;
+      }
+      ++end;
+    }
+    WideString trimmed;
+    for (size_t k = inner; k < end; ++k) {
+      trimmed += references[k];
+    }
+    trimmed.TrimWhitespace();
+    const bool percent =
+        trimmed == L"%" || trimmed == WideString(wchar_t{0x066A});
+    if (!plus && (arabic || percent) && end < references.GetLength() &&
+        references[end] == L'(' &&
+        !opens_real_parenthetical(references, end)) {
+      phrases += L'(';
+      for (size_t k = inner; k < end; ++k) {
+        phrases += references[k];
+      }
+      phrases += L')';
+      i = end;
+      continue;
+    }
+    phrases += references[i];
+  }
+  return phrases;
 }
 
 WideString RepairHyphenatedReference(WideString line) {
@@ -1712,6 +1957,10 @@ void ApplyExtractedLineNormalization(
     text_buf.AppendChar(normalized[o]);
     char_list.push_back(std::move(info));
   }
+}
+
+WideString RepairExtractedParentheses(const WideString& line) {
+  return RepairParentheses(line);
 }
 
 }  // namespace cpdf_textpage_bidi_order

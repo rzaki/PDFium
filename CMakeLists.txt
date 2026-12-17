@@ -34,11 +34,34 @@ else()
     set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_LINKER_FLAGS} -Wl,-z,defs")
 endif()
 
+# Single-config generators (Ninja, Makefiles) otherwise compile with no
+# optimization and no NDEBUG. Multi-config generators ignore this.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Choose the type of build." FORCE)
+  set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS
+               Debug Release RelWithDebInfo MinSizeRel)
+endif()
+
+option(PDFIUM_ENABLE_WARNINGS
+       "Compile PDFium library, sample, and fpdftext tests with warnings" ON)
+
+function(pdfium_enable_warnings target_name)
+  if(NOT PDFIUM_ENABLE_WARNINGS OR NOT TARGET ${target_name})
+    return()
+  endif()
+  if(MSVC)
+    target_compile_options(${target_name} PRIVATE /W4)
+  else()
+    target_compile_options(${target_name} PRIVATE -Wall -Wextra)
+  endif()
+endfunction()
+
 message(STATUS "System: " ${CMAKE_SYSTEM_NAME} " " ${CMAKE_SYSTEM_VERSION})
 message(STATUS "Processor: " ${CMAKE_HOST_SYSTEM_PROCESSOR})
 message(STATUS "Build type:" ${CMAKE_BUILD_TYPE})
 message(STATUS "C++ Standard: " ${CMAKE_CXX_STANDARD})
 message(STATUS "CMake generates: " ${CMAKE_GENERATOR})
+message(STATUS "PDFIUM_ENABLE_WARNINGS: " ${PDFIUM_ENABLE_WARNINGS})
 
 option(PDFIUM_BUILD_FPDFTEXT_UNITTESTS
        "Build fpdftext unit tests (requires network on first configure)" OFF)
@@ -619,6 +642,8 @@ set(FPDFTEXT_SOURCES
     core/fpdftext/cpdf_markdown_prose.h
     core/fpdftext/cpdf_markdown_table.cpp
     core/fpdftext/cpdf_markdown_table.h
+    core/fpdftext/cpdf_decode_quality.cpp
+    core/fpdftext/cpdf_decode_quality.h
     core/fpdftext/cpdf_textpage.cpp
     core/fpdftext/cpdf_textpage.h
     core/fpdftext/cpdf_textpage_bidi_order.cpp
@@ -1200,6 +1225,7 @@ target_compile_definitions(fpdftext_exported PRIVATE
   PDFIUM_ARABIC_EXTRACT_SHADDA=${_PDFIUM_ARABIC_EXTRACT_SHADDA})
 target_include_directories(fpdftext_exported PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(fpdftext_exported PRIVATE ${FREETYPE_LIBRARIES})
+pdfium_enable_warnings(fpdftext_exported)
 
 if(USE_STATIC_LIBRARY)
     add_library(pdfium STATIC
@@ -1222,6 +1248,8 @@ endif()
 set_target_properties(pdfium PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_definitions(pdfium PRIVATE COMPONENT_BUILD FPDF_IMPLEMENTATION)
 target_include_directories(pdfium PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+pdfium_enable_warnings(pdfium)
 
 target_link_libraries(pdfium
 PRIVATE
@@ -1294,6 +1322,7 @@ if(PDFIUM_BUILD_SAMPLES)
   else()
     target_link_libraries(extract_arabic_text PRIVATE pdfium)
   endif()
+  pdfium_enable_warnings(extract_arabic_text)
 endif()
 
 if(PDFIUM_BUILD_FPDFTEXT_UNITTESTS)
@@ -1316,6 +1345,7 @@ if(PDFIUM_BUILD_FPDFTEXT_UNITTESTS)
     core/fpdftext/cpdf_textpage_columns_unittest.cpp
     core/fpdftext/cpdf_textpage_alef_shadda_unittest.cpp
     core/fpdftext/cpdf_textpage_layer_unittest.cpp
+    core/fpdftext/cpdf_decode_quality_unittest.cpp
     core/fpdftext/cpdf_textpage_arabic_char_unittest.cpp
     core/fpdftext/cpdf_textpage_diacritic_anchor_unittest.cpp
     core/fpdftext/cpdf_textpage_table_frame_unittest.cpp
@@ -1366,6 +1396,7 @@ if(PDFIUM_BUILD_FPDFTEXT_UNITTESTS)
   target_include_directories(fpdftext_unittests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
   )
+  pdfium_enable_warnings(fpdftext_unittests)
   add_test(NAME fpdftext_unittests COMMAND fpdftext_unittests)
 endif()
 

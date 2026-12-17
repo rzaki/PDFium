@@ -1,0 +1,73 @@
+name: Legora CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  release-ucrt64:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Arabic reference fonts
+        shell: pwsh
+        run: |
+          $capability = "Language.Fonts.Arab~~~und-ARAB~0.0.1.0"
+          $state = Get-WindowsCapability -Online -Name $capability
+          if ($state.State -ne "Installed") {
+            Add-WindowsCapability -Online -Name $capability | Out-Null
+          }
+          $fonts = @(
+            "times.ttf", "timesbd.ttf", "arial.ttf", "arialbd.ttf",
+            "simpo.ttf", "simpbdo.ttf"
+          )
+          foreach ($font in $fonts) {
+            $path = Join-Path "C:\Windows\Fonts" $font
+            if (-not (Test-Path $path)) {
+              throw "Required reference font is missing: $path"
+            }
+          }
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          pacboy: >-
+            toolchain:p
+            cmake:p
+            ninja:p
+            freetype:p
+            lcms2:p
+            libjpeg-turbo:p
+            zlib:p
+            icu:p
+
+      - name: Configure Release
+        run: |
+          cmake -G Ninja -B build-ci \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DPDFIUM_ENABLE_WARNINGS=ON \
+            -DPDFIUM_BUILD_FPDFTEXT_UNITTESTS=ON \
+            -DPDFIUM_BUILD_SAMPLES=ON
+
+      - name: Build
+        run: cmake --build build-ci --target extract_arabic_text fpdftext_unittests
+
+      - name: Run fpdftext_unittests
+        run: ./build-ci/fpdftext_unittests.exe
+
+      - name: Golden diffs
+        shell: pwsh
+        run: |
+          $dllDir = "C:\msys64\ucrt64\bin"
+          if (-not (Test-Path $dllDir)) {
+            throw "UCRT64 runtime directory not found: $dllDir"
+          }
+          $env:PATH = "$dllDir;" + $env:PATH
+          python testing/tools/check_legora_goldens.py build-ci/extract_arabic_text.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

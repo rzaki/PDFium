@@ -41,6 +41,32 @@ WideString BuildRuledTableMarkdown(
     std::vector<bool>* consumed,
     size_t* first_char_index = nullptr);
 
+// One ruled table before emission. HTML tables keep the cell grid so
+// continuation slices can be joined. GFM tables keep the emitted markdown.
+struct BuiltRuledTable {
+  CFX_FloatRect bounds;
+  cpdf_textpage_table_frame::RuledCellGrid topology;
+  std::vector<WideString> texts;
+  WideString gfm;
+  size_t first_char_index = std::numeric_limits<size_t>::max();
+  bool rtl = false;
+  bool html = false;
+};
+
+// Builds one ruled table. Returns false when the frame is not a table.
+bool BuildRuledTable(const cpdf_textpage_table_frame::TableFrame& frame,
+                     const std::vector<MarkdownChar>& chars,
+                     std::vector<bool>* consumed,
+                     BuiltRuledTable* out);
+
+WideString EmitBuiltRuledTable(const BuiltRuledTable& table);
+
+// Joins |lower| onto |upper| when both slices are stacked continuation grids
+// whose first rows are consecutive column numbers. Returns false and leaves
+// |upper| unchanged when the slices are separate tables.
+bool MergeContinuationSlice(BuiltRuledTable* upper,
+                            const BuiltRuledTable& lower);
+
 }  // namespace cpdf_markdown
 
 #endif  // CORE_FPDFTEXT_CPDF_MARKDOWN_TABLE_H_

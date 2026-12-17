@@ -869,18 +869,118 @@ TEST(CPDFTextPageBidiOrderTest, HyphenatedReferenceAndEnglishWordSpaces) {
             NormalizeExtractedLineText(WideString(L"(Mainframe )")));
   EXPECT_EQ(WideString(L"(1)"),
             NormalizeExtractedLineText(WideString(L") 1 ()")));
-  EXPECT_EQ(WideString(L")11 + 12 + 13("),
+  EXPECT_EQ(WideString(L"(11 + 12 + 13)"),
             NormalizeExtractedLineText(WideString(L")11 + 12 + 13(")));
   EXPECT_EQ(WideString(L"131211)11 + 12 + 13("),
             NormalizeExtractedLineText(WideString(L"131211)11 + 12 + 13(")));
-  EXPECT_EQ(WideString(L"131211 )11 + 12 + 13("),
+  EXPECT_EQ(WideString(L"131211 (11 + 12 + 13)"),
             NormalizeExtractedLineText(WideString(L"131211 )11 + 12 + 13(")));
   EXPECT_EQ(WideString(L"\u0631\u0642\u0645 "),
             NormalizeExtractedLineText(WideString(L"\u0631\u0642\u0645 ")));
   EXPECT_EQ(WideString(L")CD"),
             NormalizeExtractedLineText(WideString(L")CD")));
-  EXPECT_EQ(WideString(L")5 + 6 + 7 + 8("),
+  EXPECT_EQ(WideString(L"(5 + 6 + 7 + 8)"),
             NormalizeExtractedLineText(WideString(L")5 + 6 + 7 + 8(")));
+  EXPECT_EQ(WideString(L"\u0646\u0645\u0648\u0630\u062c \u0623.\u0645 (\u0661/\u0623)"),
+            NormalizeExtractedLineText(
+                WideString(L"\u0646\u0645\u0648\u0630\u062c \u0623.\u0645 )\u0661/\u0623(")));
+  EXPECT_EQ(WideString(L"\u0646\u0645\u0648\u0630\u062c \u0623.\u0645 (\u0662)"),
+            NormalizeExtractedLineText(
+                WideString(L"\u0646\u0645\u0648\u0630\u062c \u0623.\u0645 )\u0662(")));
+  EXPECT_EQ(WideString(L"(6)"),
+            NormalizeExtractedLineText(WideString(L")6(")));
+  EXPECT_EQ(WideString(L") 2("),
+            NormalizeExtractedLineText(WideString(L") 2(")));
+}
+
+TEST(CPDFTextPageBidiOrderTest, MirroredPhraseParenthesesAreRestored) {
+  using cpdf_textpage_bidi_order::NormalizeExtractedLineText;
+  using cpdf_textpage_bidi_order::RepairExtractedParentheses;
+  EXPECT_EQ(WideString(L"(\u0627\u0644\u0646\u0642\u062f\u064a\u0629 \u0648\u063a\u064a\u0631 "
+                       L"\u0627\u0644\u0646\u0642\u062f\u064a\u0629)"),
+            NormalizeExtractedLineText(WideString(
+                L")\u0627\u0644\u0646\u0642\u062f\u064a\u0629 \u0648\u063a\u064a\u0631 "
+                L"\u0627\u0644\u0646\u0642\u062f\u064a\u0629(")));
+  EXPECT_EQ(WideString(L"(\u066a)"),
+            NormalizeExtractedLineText(WideString(L")\u066a(")));
+  EXPECT_EQ(WideString(L"(*)"),
+            NormalizeExtractedLineText(WideString(L")*(")));
+  EXPECT_EQ(WideString(L"(***)"),
+            NormalizeExtractedLineText(WideString(L")*** (")));
+  EXPECT_EQ(WideString(L"(CD)"),
+            NormalizeExtractedLineText(WideString(L")CD )")));
+  EXPECT_EQ(WideString(L"(\u0661\u0661 + \u0661\u0662 + \u0661\u0663)"),
+            NormalizeExtractedLineText(
+                WideString(L")\u0661\u0661 + \u0661\u0662 + \u0661\u0663(")));
+  EXPECT_EQ(WideString(L"\u0664) \u062a\u0627\u0631\u064a\u062e (\u0623\u0648"),
+            NormalizeExtractedLineText(
+                WideString(L"\u0664) \u062a\u0627\u0631\u064a\u062e (\u0623\u0648")));
+  EXPECT_EQ(WideString(L"\u0645\u0628\u0627\u0634\u0631\u0629)\u060c (\u0628\u0645\u0627"),
+            NormalizeExtractedLineText(
+                WideString(L"\u0645\u0628\u0627\u0634\u0631\u0629)\u060c (\u0628\u0645\u0627")));
+  EXPECT_EQ(WideString(L"(\u0643\u0645\u0627 \u0647\u0648\n\u0645\u0633\u062c\u0644) "),
+            RepairExtractedParentheses(
+                WideString(L")\u0643\u0645\u0627 \u0647\u0648\n\u0645\u0633\u062c\u0644( ")));
+  EXPECT_EQ(WideString(L"(\u0643\u0645\u0627 \u0647\u0648 \u0641\u0639\u0644\u0627)\u064b"),
+            RepairExtractedParentheses(
+                WideString(L")\u0643\u0645\u0627 \u0647\u0648 \u0641\u0639\u0644\u0627(\u064b")));
+  EXPECT_EQ(WideString(L"x (\u0646\u0645\u0648\u0630\u062c\u064a)"),
+            RepairExtractedParentheses(
+                WideString(L"x )\u0646\u0645\u0648\u0630\u062c\u064a(")));
+  EXPECT_EQ(
+      WideString(L"(***) x (\u0646\u0645\u0648\u0630\u062c\u064a) (CD)."),
+      RepairExtractedParentheses(
+          WideString(L")*** ( x )\u0646\u0645\u0648\u0630\u062c\u064a( )CD ).")));
+  // Markdown normalizes a line the text page already repaired.
+  const WideString footnote = WideString(
+      L"(***) \u062a\u062a\u0637\u0627\u0628\u0642 \u0645\u0639 "
+      L"\u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0634\u0647\u0631\u064a\u0629 "
+      L"\u0627\u0644\u0648\u0627\u0631\u062f\u0629 \u0645\u0646 "
+      L"\u0645\u0635\u0631\u0641\u0643\u0645 \u0639\u0628\u0631 \u062e\u0637 "
+      L"\u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0627\u0644\u0645\u0628\u0627\u0634\u0631 "
+      L"(\u0646\u0645\u0648\u0630\u062c\u064a \u0623\u0645 3 \u0648 \u0623\u0645 20) "
+      L"\u0648\u0627\u0644\u0634\u0631\u064a\u0637 \u0627\u0644\u0645\u0645\u063a\u0646\u0637 "
+      L"(CD).");
+  EXPECT_EQ(footnote, NormalizeExtractedLineText(footnote));
+  const WideString tables = WideString(
+      L"(****) \u0648\u0641\u0642\u064b\u0627 \u0644\u0644\u062c\u062f\u0648\u0644\u064a\u0646 "
+      L"(9) \u0648 (10) \u0627\u0644\u0645\u0631\u0641\u0642\u064a\u0646.");
+  EXPECT_EQ(tables, NormalizeExtractedLineText(tables));
+  EXPECT_EQ(footnote, NormalizeExtractedLineText(NormalizeExtractedLineText(
+                          WideString(L")*** ( \u062a\u062a\u0637\u0627\u0628\u0642 \u0645\u0639 "
+                                     L"\u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a "
+                                     L"\u0627\u0644\u0634\u0647\u0631\u064a\u0629 "
+                                     L"\u0627\u0644\u0648\u0627\u0631\u062f\u0629 \u0645\u0646 "
+                                     L"\u0645\u0635\u0631\u0641\u0643\u0645 \u0639\u0628\u0631 "
+                                     L"\u062e\u0637 \u0627\u0644\u0627\u062a\u0635\u0627\u0644 "
+                                     L"\u0627\u0644\u0645\u0628\u0627\u0634\u0631 "
+                                     L")\u0646\u0645\u0648\u0630\u062c\u064a \u0623\u0645 3 "
+                                     L"\u0648 \u0623\u0645 20( "
+                                     L"\u0648\u0627\u0644\u0634\u0631\u064a\u0637 "
+                                     L"\u0627\u0644\u0645\u0645\u063a\u0646\u0637 )CD )."))));
+  EXPECT_EQ(WideString(L"\u0647\u0640 ) \u0631\u0623\u0633 \u0627\u0644\u0645\u0627\u0644 "
+                       L"(\u0645\u0642\u0648\u0645\u0629 \u0628\u0627\u0644\u0646\u0642\u062f)"),
+            NormalizeExtractedLineText(WideString(
+                L"\u0647\u0640 ) \u0631\u0623\u0633 \u0627\u0644\u0645\u0627\u0644 "
+                L"(\u0645\u0642\u0648\u0645\u0629 \u0628\u0627\u0644\u0646\u0642\u062f)")));
+  EXPECT_EQ(WideString(L"\u062f ) \u064a\u062a\u0639\u064a\u0646 (On Line) \u0641\u064a"),
+            NormalizeExtractedLineText(
+                WideString(L"\u062f ) \u064a\u062a\u0639\u064a\u0646 (On Line) \u0641\u064a")));
+  EXPECT_EQ(WideString(L"\u0647\u0640 ) \u062a\u0637\u0628\u0642 \u0627\u0644\u0642\u0648\u0627\u0639\u062f "
+                       L"(\u0627\u0644\u0628\u0646\u0648\u0643 \u0648\u0634\u0631\u0643\u0627\u062a"),
+            NormalizeExtractedLineText(WideString(
+                L"\u0647\u0640 ) \u062a\u0637\u0628\u0642 \u0627\u0644\u0642\u0648\u0627\u0639\u062f "
+                L"(\u0627\u0644\u0628\u0646\u0648\u0643 \u0648\u0634\u0631\u0643\u0627\u062a")));
+  EXPECT_EQ(WideString(L"(\u0627\u0644\u0645\u0628\u0627\u0644\u063a \u0628\u0627\u0644\u0623\u0644\u0641 "
+                       L"\u062f\u064a\u0646\u0627\u0631)"),
+            RepairExtractedParentheses(WideString(
+                L")\u0627\u0644\u0645\u0628\u0627\u0644\u063a \u0628\u0627\u0644\u0623\u0644\u0641 "
+                L"\u062f\u064a\u0646\u0627\u0631(")));
+  EXPECT_EQ(WideString(L"( \u0627\u0644\u0645\u0628\u0627\u0644\u063a \u0628\u0627\u0644\u0623\u0644\u0641 "
+                       L"\u062f\u064a\u0646\u0627\u0631 )"),
+            RepairExtractedParentheses(WideString(
+                L") \u0627\u0644\u0645\u0628\u0627\u0644\u063a \u0628\u0627\u0644\u0623\u0644\u0641 "
+                L"\u062f\u064a\u0646\u0627\u0631 (")));
   EXPECT_EQ(WideString(L"\u0648\u0641\u0642\u064b\u0627 \u0644\u0644\u0648\u0636\u0639 \u0641\u064a / /"),
             NormalizeExtractedLineText(WideString(
                 L"\u0648\u0641\u0642\u064b\u0627 \u0644\u0644\u0648\u0636\u0639 \u0641\u064a / /")));

@@ -14,6 +14,7 @@
 #include <memory>
 #include <optional>
 #include <vector>
+#include "core/fpdftext/cpdf_decode_quality.h"
 #include "core/fpdftext/cpdf_textpage_columns.h"
 #include "core/fpdftext/cpdf_textpage_table_frame.h"
 
@@ -173,6 +174,13 @@ class CPDF_TextPage {
   // text as pixels. Not written into the extracted line.
   const std::vector<CFX_FloatRect>& graphic_label_bounds() const {
     return graphic_label_bounds_;
+  }
+
+  // Per-page decode quality. `dropped_glyphs` counts glyphs omitted because
+  // they could not be decoded. `foreign_share` is the share of Arabic tokens
+  // that contain a non-Arabic, non-Latin glyph. The extracted text is unchanged.
+  const cpdf_decode_quality::DecodeQuality& decode_quality() const {
+    return decode_quality_;
   }
 
  private:
@@ -346,6 +354,8 @@ class CPDF_TextPage {
   // LEG-043 / LEG-053.
   TextLayerKind text_layer_kind_ = TextLayerKind::kEmpty;
   std::vector<CFX_FloatRect> graphic_label_bounds_;
+  int dropped_glyph_count_ = 0;
+  cpdf_decode_quality::DecodeQuality decode_quality_;
 };
 
 #endif  // CORE_FPDFTEXT_CPDF_TEXTPAGE_H_

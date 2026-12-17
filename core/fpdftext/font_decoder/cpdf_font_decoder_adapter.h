@@ -131,6 +131,10 @@ class CPDF_FontDecoderAdapter {
                                      const WideString& tounicode,
                                      bool rtl_context);
 
+  // True when an empty ResolveDisplayCharacter result is a justification
+  // kashida fragment, not an unresolved glyph.
+  bool IsKashidaDrop(CPDF_Font* font, uint32_t char_code, wchar_t tounicode);
+
   WesternDigitTraceResult TraceWesternDigit(CPDF_Font* font,
                                             uint32_t char_code);
 

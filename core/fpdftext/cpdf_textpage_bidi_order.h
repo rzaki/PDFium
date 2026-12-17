@@ -151,6 +151,10 @@ void StripSpuriousSpaceBeforeTrailingPunctuation(
 // without a space. Idempotent. An empty result means the line is decorative.
 WideString NormalizeExtractedLineText(const WideString& line);
 
+// Mirrored reference parentheses, including a rotated form title such as
+// ")١/أ(". Same rewrite NormalizeExtractedLineText applies to a prose line.
+WideString RepairExtractedParentheses(const WideString& line);
+
 // Same transform, rewriting the just-emitted line so `char_list` and
 // `text_buf` stay 1:1. No-op when the containers disagree.
 void ApplyExtractedLineNormalization(

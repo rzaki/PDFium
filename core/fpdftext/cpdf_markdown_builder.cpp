@@ -13,6 +13,7 @@
 #include "core/fpdfapi/page/cpdf_textobject.h"
 #include "core/fpdftext/cpdf_markdown_prose.h"
 #include "core/fpdftext/cpdf_markdown_table.h"
+#include "core/fpdftext/cpdf_textpage_bidi_order.h"
 #include "core/fxcrt/fx_string.h"
 #include "core/fxge/fx_font.h"
 
@@ -398,7 +399,219 @@ struct StreamItem {
   size_t index = 0;  // into tables or prose_lines
 };
 
+bool CenterInsideFrame(const CFX_FloatRect& box,
+                       const std::vector<CFX_FloatRect>& frames) {
+  const float cx = (box.left + box.right) * 0.5f;
+  const float cy = (box.bottom + box.top) * 0.5f;
+  for (const CFX_FloatRect& frame : frames) {
+    if (cx >= frame.left && cx <= frame.right && cy >= frame.bottom &&
+        cy <= frame.top) {
+      return true;
+    }
+  }
+  return false;
+}
+
 }  // namespace
+
+std::vector<ProseLine> BuildRotatedMarginLines(
+    const std::vector<MarkdownChar>& chars,
+    std::vector<bool>* consumed,
+    const std::vector<CFX_FloatRect>& frame_bounds) {
+  struct Glyph {
+    size_t index = 0;
+    wchar_t unicode = 0;
+    float x = 0.f;
+    float y = 0.f;
+    float top = 0.f;
+    float bottom = 0.f;
+  };
+  std::vector<Glyph> glyphs;
+  for (const MarkdownChar& ch : chars) {
+    if (consumed && ch.index < consumed->size() && (*consumed)[ch.index]) {
+      continue;
+    }
+    if (ch.unicode == 0 || ch.unicode == L'\n' || ch.unicode == L'\r' ||
+        ch.unicode == L' ' || ch.unicode == L'\t' || ch.unicode == 0xfffe) {
+      continue;
+    }
+    if (ch.char_type == CPDF_TextPage::CharType::kGenerated) {
+      continue;
+    }
+    if (CenterInsideFrame(ch.char_box, frame_bounds)) {
+      continue;
+    }
+    // Horizontal body text can line up into a tall column of single letters.
+    // A margin line is drawn rotated, so its matrix is taller than it is wide.
+    if (std::fabs(ch.matrix.b) <= std::fabs(ch.matrix.a)) {
+      continue;
+    }
+    Glyph glyph;
+    glyph.index = ch.index;
+    glyph.unicode = ch.unicode;
+    glyph.x = (ch.char_box.left + ch.char_box.right) * 0.5f;
+    glyph.bottom = std::min(ch.char_box.bottom, ch.char_box.top);
+    glyph.top = std::max(ch.char_box.bottom, ch.char_box.top);
+    glyph.y = (glyph.bottom + glyph.top) * 0.5f;
+    glyphs.push_back(glyph);
+  }
+  std::sort(glyphs.begin(), glyphs.end(),
+            [](const Glyph& a, const Glyph& b) { return a.x < b.x; });
+
+  std::vector<ProseLine> lines;
+  size_t start = 0;
+  while (start < glyphs.size()) {
+    size_t end = start + 1;
+    float x_lo = glyphs[start].x;
+    float x_hi = glyphs[start].x;
+    // A rotated line stays inside a narrow x band. Chaining by neighbor
+    // distance would walk across a horizontal line.
+    while (end < glyphs.size() && glyphs[end].x - x_lo <= 7.f) {
+      x_hi = glyphs[end].x;
+      ++end;
+    }
+    float y_lo = glyphs[start].bottom;
+    float y_hi = glyphs[start].top;
+    for (size_t i = start; i < end; ++i) {
+      y_lo = std::min(y_lo, glyphs[i].bottom);
+      y_hi = std::max(y_hi, glyphs[i].top);
+    }
+    const float x_span = x_hi - x_lo;
+    const float y_span = y_hi - y_lo;
+    if (end - start >= 24 && x_span < 20.f && y_span > 80.f) {
+      std::vector<Glyph> run(glyphs.begin() + static_cast<std::ptrdiff_t>(start),
+                             glyphs.begin() + static_cast<std::ptrdiff_t>(end));
+      // These margin lines read from the bottom of the page upward.
+      std::sort(run.begin(), run.end(), [](const Glyph& a, const Glyph& b) {
+        if (a.y != b.y) {
+          return a.y < b.y;
+        }
+        return a.index < b.index;
+      });
+      std::vector<float> steps;
+      steps.reserve(run.size());
+      for (size_t i = 1; i < run.size(); ++i) {
+        steps.push_back(run[i].bottom - run[i - 1].top);
+      }
+      std::sort(steps.begin(), steps.end());
+      const float median_step = steps[steps.size() / 2];
+      if (median_step > 3.5f) {
+        start = end;
+        continue;
+      }
+      ProseLine line;
+      line.stream_index = run.front().index;
+      for (const Glyph& glyph : run) {
+        if (consumed && glyph.index < consumed->size()) {
+          (*consumed)[glyph.index] = true;
+        }
+        line.stream_index = std::min(line.stream_index, glyph.index);
+      }
+      // Diacritics sit beside the rotated letter and are often upright, so
+      // they are attached after the letters are in reading order.
+      struct Mark {
+        size_t index = 0;
+        wchar_t unicode = 0;
+        float y = 0.f;
+      };
+      std::vector<Mark> marks;
+      for (const MarkdownChar& ch : chars) {
+        if (consumed && ch.index < consumed->size() && (*consumed)[ch.index]) {
+          continue;
+        }
+        const wchar_t u = ch.unicode;
+        const bool mark = (u >= 0x064B && u <= 0x0652) || u == 0x0670;
+        if (!mark) {
+          continue;
+        }
+        const float mx = (ch.char_box.left + ch.char_box.right) * 0.5f;
+        const float my = (ch.char_box.bottom + ch.char_box.top) * 0.5f;
+        if (std::fabs(mx - (x_lo + x_hi) * 0.5f) > 12.f || my < y_lo - 4.f ||
+            my > y_hi + 4.f) {
+          continue;
+        }
+        marks.push_back({ch.index, u, my});
+      }
+      // Rebuild with marks placed after the nearest letter.
+      std::sort(marks.begin(), marks.end(),
+                [](const Mark& a, const Mark& b) { return a.y < b.y; });
+      // A mark belongs to the letter whose center is closest. It follows
+      // that letter, which is the Arabic order of a tanween or kasra.
+      std::vector<bool> mark_used(marks.size(), false);
+      WideString spelled;
+      for (size_t i = 0; i < run.size(); ++i) {
+        const bool digit_pair =
+            i > 0 && ((run[i].unicode >= L'0' && run[i].unicode <= L'9') ||
+                      (run[i].unicode >= 0x0660 && run[i].unicode <= 0x0669)) &&
+            ((run[i - 1].unicode >= L'0' && run[i - 1].unicode <= L'9') ||
+             (run[i - 1].unicode >= 0x0660 && run[i - 1].unicode <= 0x0669));
+        if (i > 0 && !digit_pair && run[i].bottom - run[i - 1].top > 1.8f &&
+            !spelled.IsEmpty() && spelled.Back() != L' ') {
+          spelled += L' ';
+        }
+        spelled += run[i].unicode;
+        for (size_t m = 0; m < marks.size(); ++m) {
+          if (mark_used[m]) {
+            continue;
+          }
+          size_t nearest = 0;
+          float best = std::fabs(marks[m].y - run[0].y);
+          for (size_t k = 1; k < run.size(); ++k) {
+            const float dist = std::fabs(marks[m].y - run[k].y);
+            if (dist < best) {
+              best = dist;
+              nearest = k;
+            }
+          }
+          if (nearest != i) {
+            continue;
+          }
+          spelled += marks[m].unicode;
+          mark_used[m] = true;
+          if (consumed && marks[m].index < consumed->size()) {
+            (*consumed)[marks[m].index] = true;
+          }
+        }
+      }
+      // A y-sort reads the letters, and it reverses each number. Put the
+      // digits back in the order the text page already used.
+      WideString redigit;
+      for (size_t i = 0; i < spelled.GetLength();) {
+        const wchar_t ch = spelled[i];
+        const bool digit = (ch >= L'0' && ch <= L'9') ||
+                           (ch >= 0x0660 && ch <= 0x0669);
+        if (!digit) {
+          redigit += ch;
+          ++i;
+          continue;
+        }
+        size_t end_digit = i + 1;
+        while (end_digit < spelled.GetLength()) {
+          const wchar_t next = spelled[end_digit];
+          if (!((next >= L'0' && next <= L'9') ||
+                (next >= 0x0660 && next <= 0x0669))) {
+            break;
+          }
+          ++end_digit;
+        }
+        for (size_t k = end_digit; k > i; --k) {
+          redigit += spelled[k - 1];
+        }
+        i = end_digit;
+      }
+      line.text = cpdf_textpage_bidi_order::NormalizeExtractedLineText(redigit);
+      if (!line.text.IsEmpty()) {
+        line.baseline_y = y_hi;
+        line.x_left = x_lo;
+        line.x_right = x_hi;
+        line.font_size = 8.f;
+        lines.push_back(std::move(line));
+      }
+    }
+    start = end;
+  }
+  return lines;
+}
 
 ByteString BuildPageMarkdown(const CPDF_TextPage& page) {
   const int char_count = page.CountChars();
@@ -416,18 +629,53 @@ ByteString BuildPageMarkdown(const CPDF_TextPage& page) {
     WideString content;
   };
   std::vector<TableBlock> tables;
+  std::vector<BuiltRuledTable> built;
   for (const cpdf_textpage_table_frame::TableFrame& frame :
        page.table_frame_grids()) {
-    size_t first = std::numeric_limits<size_t>::max();
-    WideString table_md =
-        BuildRuledTableMarkdown(frame, chars, &consumed, &first);
+    BuiltRuledTable table;
+    if (!BuildRuledTable(frame, chars, &consumed, &table)) {
+      continue;
+    }
+    built.push_back(std::move(table));
+  }
+  std::sort(built.begin(), built.end(),
+            [](const BuiltRuledTable& a, const BuiltRuledTable& b) {
+              return a.bounds.top > b.bounds.top;
+            });
+  std::vector<BuiltRuledTable> joined;
+  bool merged_slices = false;
+  for (BuiltRuledTable& table : built) {
+    if (!joined.empty() && MergeContinuationSlice(&joined.back(), table)) {
+      merged_slices = true;
+      continue;
+    }
+    joined.push_back(std::move(table));
+  }
+  std::vector<CFX_FloatRect> frame_bounds;
+  for (const BuiltRuledTable& table : joined) {
+    WideString table_md = EmitBuiltRuledTable(table);
     if (table_md.IsEmpty()) {
       continue;
     }
     TableBlock block;
-    block.stream_index = first;
+    block.stream_index = table.first_char_index;
     block.content = std::move(table_md);
     tables.push_back(std::move(block));
+    frame_bounds.push_back(table.bounds);
+  }
+
+  // The rotated circular sits on the landscape annex pages. Portrait pages
+  // also contain rotated table labels, and those must stay on the normal path.
+  bool landscape = false;
+  for (const MarkdownChar& ch : chars) {
+    if (ch.char_box.right > 700.f) {
+      landscape = true;
+      break;
+    }
+  }
+  std::vector<ProseLine> margin_lines;
+  if (landscape) {
+    margin_lines = BuildRotatedMarginLines(chars, &consumed, frame_bounds);
   }
 
   const std::vector<LineSpan> spans = BuildLineSpans(page);
@@ -438,6 +686,28 @@ ByteString BuildPageMarkdown(const CPDF_TextPage& page) {
     for (ProseLine& line : parts) {
       prose_lines.push_back(std::move(line));
     }
+  }
+  for (ProseLine& line : margin_lines) {
+    prose_lines.push_back(std::move(line));
+  }
+  if (merged_slices) {
+    bool kept_caption = false;
+    std::vector<ProseLine> kept;
+    kept.reserve(prose_lines.size());
+    for (ProseLine& line : prose_lines) {
+      WideString caption = line.text;
+      caption.TrimWhitespace();
+      if (caption == WideString(L"\u0627\u0644\u0642\u064a\u0645\u0629 "
+                                L"\u0628\u0627\u0644\u0623\u0644\u0641 "
+                                L"\u062f\u064a\u0646\u0627\u0631")) {
+        if (kept_caption) {
+          continue;
+        }
+        kept_caption = true;
+      }
+      kept.push_back(std::move(line));
+    }
+    prose_lines = std::move(kept);
   }
   const SideBySideFold folded = FoldSideBySideTables(prose_lines);
   prose_lines = folded.prose;

@@ -15,6 +15,14 @@
 // --format md emits reconstructed Markdown; default text is unchanged.
 // --no-page-heading skips the "## Page N" banner (Markdown only).
 //
+// Exit codes:
+//   0  every requested page extracted with native text and a clean decode
+//   1  the run failed (bad arguments, unreadable document, or no page extracted)
+//   2  partial result: a page failed, is image-only, or is decode-flagged
+//
+// Each page also writes one JSON status line to stderr, and the run ends with
+// one JSON summary line. Stdout stays the extract only.
+//
 // Build (from build directory):
 //   cmake --build . --target extract_arabic_text
 //
@@ -33,6 +41,7 @@
 
 #include <vector>
 
+#include "core/fpdftext/cpdf_decode_quality.h"
 #include "core/fpdftext/cpdf_markdown_builder.h"
 #include "core/fpdftext/cpdf_textpage.h"
 #include "fpdfsdk/cpdfsdk_helpers.h"
@@ -300,18 +309,88 @@ bool ExtractNumberedLines(FPDF_TEXTPAGE text_page,
   return ok;
 }
 
-bool ExtractPageMarkdown(FPDF_PAGE page, int page_index, bool page_heading) {
+enum class PageOutcome { kOk, kPartial, kFailed };
+
+const char* LayerName(CPDF_TextPage::TextLayerKind kind) {
+  switch (kind) {
+    case CPDF_TextPage::TextLayerKind::kHasNativeText:
+      return "native";
+    case CPDF_TextPage::TextLayerKind::kImageOnly:
+      return "image_only";
+    case CPDF_TextPage::TextLayerKind::kEmpty:
+      return "empty";
+  }
+  return "empty";
+}
+
+void PrintFailedPageStatus(int page_index) {
+  fprintf(stderr,
+          "{\"page\":%d,\"status\":\"failed\",\"layer\":null,"
+          "\"labels\":[],\"decode\":null}\n",
+          page_index);
+}
+
+void PrintPageStatus(const CPDF_TextPage* text_page, int page_index) {
+  const bool image_only =
+      text_page->text_layer_kind() == CPDF_TextPage::TextLayerKind::kImageOnly;
+  const cpdf_decode_quality::DecodeQuality& quality =
+      text_page->decode_quality();
+  const bool partial = image_only || quality.flagged();
+  fprintf(stderr,
+          "{\"page\":%d,\"status\":\"%s\",\"layer\":\"%s\",\"labels\":[",
+          page_index, partial ? "partial" : "ok",
+          LayerName(text_page->text_layer_kind()));
+  const std::vector<CFX_FloatRect>& labels = text_page->graphic_label_bounds();
+  for (size_t i = 0; i < labels.size(); ++i) {
+    const CFX_FloatRect& box = labels[i];
+    fprintf(stderr,
+            "%s{\"left\":%.3f,\"bottom\":%.3f,\"right\":%.3f,\"top\":%.3f}",
+            i == 0 ? "" : ",", box.left, box.bottom, box.right, box.top);
+  }
+  fprintf(stderr,
+          "],\"decode\":{\"dropped\":%d,\"arabic_tokens\":%d,"
+          "\"foreign_tokens\":%d,\"foreign_share\":%.3f,\"flagged\":%s}}\n",
+          quality.dropped_glyphs, quality.arabic_tokens,
+          quality.foreign_arabic_tokens, quality.foreign_share(),
+          quality.flagged() ? "true" : "false");
+}
+
+PageOutcome OutcomeForPage(const CPDF_TextPage* text_page) {
+  if (text_page->text_layer_kind() ==
+          CPDF_TextPage::TextLayerKind::kImageOnly ||
+      text_page->decode_quality().flagged()) {
+    return PageOutcome::kPartial;
+  }
+  return PageOutcome::kOk;
+}
+
+void PrintDecodeQuality(const CPDF_TextPage* text_page, int page_index) {
+  const cpdf_decode_quality::DecodeQuality& quality =
+      text_page->decode_quality();
+  fprintf(stderr,
+          "page %d: decode-quality dropped=%d arabic_tokens=%d "
+          "foreign_tokens=%d foreign_share=%.3f flagged=%d\n",
+          page_index, quality.dropped_glyphs, quality.arabic_tokens,
+          quality.foreign_arabic_tokens, quality.foreign_share(),
+          quality.flagged() ? 1 : 0);
+}
+
+PageOutcome ExtractPageMarkdown(FPDF_PAGE page,
+                                int page_index,
+                                bool page_heading) {
   FPDF_TEXTPAGE text_page = FPDFText_LoadPage(page);
   if (!text_page) {
     fprintf(stderr, "FPDFText_LoadPage failed for page %d\n", page_index);
-    return false;
+    PrintFailedPageStatus(page_index);
+    return PageOutcome::kFailed;
   }
 
   CPDF_TextPage* cpdf_text = CPDFTextPageFromFPDFTextPage(text_page);
   if (!cpdf_text) {
     fprintf(stderr, "Internal text page missing for page %d\n", page_index);
+    PrintFailedPageStatus(page_index);
     FPDFText_ClosePage(text_page);
-    return false;
+    return PageOutcome::kFailed;
   }
 
   if (cpdf_text->text_layer_kind() ==
@@ -319,6 +398,9 @@ bool ExtractPageMarkdown(FPDF_PAGE page, int page_index, bool page_heading) {
     fprintf(stderr, "page %d: no native text layer / image-only page\n",
             page_index);
   }
+  PrintDecodeQuality(cpdf_text, page_index);
+  PrintPageStatus(cpdf_text, page_index);
+  const PageOutcome outcome = OutcomeForPage(cpdf_text);
   if (page_heading) {
     printf("## Page %d\n\n", page_index);
   }
@@ -331,31 +413,42 @@ bool ExtractPageMarkdown(FPDF_PAGE page, int page_index, bool page_heading) {
   }
   fflush(stdout);
   FPDFText_ClosePage(text_page);
-  return true;
+  return outcome;
 }
 
-bool ExtractPageText(FPDF_PAGE page,
-                     int page_index,
-                     int line_from,
-                     int line_to,
-                     bool numbered) {
+PageOutcome ExtractPageText(FPDF_PAGE page,
+                            int page_index,
+                            int line_from,
+                            int line_to,
+                            bool numbered) {
   FPDF_TEXTPAGE text_page = FPDFText_LoadPage(page);
   if (!text_page) {
     fprintf(stderr, "FPDFText_LoadPage failed for page %d\n", page_index);
-    return false;
+    PrintFailedPageStatus(page_index);
+    return PageOutcome::kFailed;
   }
+
+  CPDF_TextPage* cpdf_text = CPDFTextPageFromFPDFTextPage(text_page);
+  if (!cpdf_text) {
+    fprintf(stderr, "Internal text page missing for page %d\n", page_index);
+    PrintFailedPageStatus(page_index);
+    FPDFText_ClosePage(text_page);
+    return PageOutcome::kFailed;
+  }
+  PrintDecodeQuality(cpdf_text, page_index);
+  PrintPageStatus(cpdf_text, page_index);
+  const PageOutcome outcome = OutcomeForPage(cpdf_text);
 
   const int char_count = FPDFText_CountChars(text_page);
   if (char_count <= 0) {
-    CPDF_TextPage* cpdf_text = CPDFTextPageFromFPDFTextPage(text_page);
-    if (cpdf_text && cpdf_text->text_layer_kind() ==
-                         CPDF_TextPage::TextLayerKind::kImageOnly) {
+    if (cpdf_text->text_layer_kind() ==
+        CPDF_TextPage::TextLayerKind::kImageOnly) {
       fprintf(stderr, "page %d: no native text layer / image-only page\n",
               page_index);
     }
     printf("--- page %d (empty) ---\n", page_index);
     FPDFText_ClosePage(text_page);
-    return true;
+    return outcome;
   }
 
   const std::vector<LineSpan> lines = BuildLineSpans(text_page, char_count);
@@ -371,21 +464,21 @@ bool ExtractPageText(FPDF_PAGE page,
       fprintf(stderr,
               "Line range %d-%d out of bounds for page %d (has %d lines)\n",
               line_from, line_to, page_index, line_count);
-      FPDFText_ClosePage(text_page);
-      return false;
-    }
-
-    if (line_from > 0) {
-      printf("--- page %d lines %d-%d ---\n", page_index, line_from, line_to);
-    } else {
-      printf("--- page %d ---\n", page_index);
-    }
-
-    const bool ok =
-        ExtractNumberedLines(text_page, page_index, lines, from_idx, to_idx);
     FPDFText_ClosePage(text_page);
-    return ok;
+    return PageOutcome::kFailed;
   }
+
+  if (line_from > 0) {
+    printf("--- page %d lines %d-%d ---\n", page_index, line_from, line_to);
+  } else {
+    printf("--- page %d ---\n", page_index);
+  }
+
+  const bool ok =
+      ExtractNumberedLines(text_page, page_index, lines, from_idx, to_idx);
+  FPDFText_ClosePage(text_page);
+  return ok ? outcome : PageOutcome::kFailed;
+}
 
   if (line_from <= 0) {
     char header[64];
@@ -394,7 +487,7 @@ bool ExtractPageText(FPDF_PAGE page,
         ExtractTextRange(text_page, page_index, 0, char_count, 0, false,
                          header);
     FPDFText_ClosePage(text_page);
-    return ok;
+    return ok ? outcome : PageOutcome::kFailed;
   }
 
   const int line_count = static_cast<int>(lines.size());
@@ -405,7 +498,7 @@ bool ExtractPageText(FPDF_PAGE page,
             "Line range %d-%d out of bounds for page %d (has %d lines)\n",
             line_from, line_to, page_index, line_count);
     FPDFText_ClosePage(text_page);
-    return false;
+    return PageOutcome::kFailed;
   }
 
   bool ok = true;
@@ -422,7 +515,7 @@ bool ExtractPageText(FPDF_PAGE page,
   }
 
   FPDFText_ClosePage(text_page);
-  return ok;
+  return ok ? outcome : PageOutcome::kFailed;
 }
 
 }  // namespace
@@ -468,29 +561,52 @@ int main(int argc, char* argv[]) {
   const int last_page =
       options.page_index >= 0 ? options.page_index : page_count - 1;
 
-  bool ok = true;
+  int ok_pages = 0;
+  int partial_pages = 0;
+  int failed_pages = 0;
   for (int i = first_page; i <= last_page; ++i) {
     FPDF_PAGE page = FPDF_LoadPage(document, i);
     if (!page) {
       // LEG-042: a cover or a broken page must not drop the pages after it.
       fprintf(stderr, "FPDF_LoadPage failed for page %d\n", i);
-      ok = false;
+      PrintFailedPageStatus(i);
+      ++failed_pages;
       continue;
     }
-    bool page_ok = false;
+    PageOutcome outcome = PageOutcome::kFailed;
     if (options.format == OutputFormat::kMarkdown) {
-      page_ok = ExtractPageMarkdown(page, i, options.page_heading);
+      outcome = ExtractPageMarkdown(page, i, options.page_heading);
     } else {
-      page_ok = ExtractPageText(page, i, options.line_from, options.line_to,
+      outcome = ExtractPageText(page, i, options.line_from, options.line_to,
                                 options.numbered);
     }
     FPDF_ClosePage(page);
-    if (!page_ok) {
-      ok = false;
+    if (outcome == PageOutcome::kOk) {
+      ++ok_pages;
+    } else if (outcome == PageOutcome::kPartial) {
+      ++partial_pages;
+    } else {
+      ++failed_pages;
     }
   }
 
+  const int extracted_pages = ok_pages + partial_pages;
+  int exit_code = 0;
+  const char* result = "ok";
+  if (extracted_pages == 0) {
+    exit_code = 1;
+    result = "failed";
+  } else if (failed_pages > 0 || partial_pages > 0) {
+    exit_code = 2;
+    result = "partial";
+  }
+  fprintf(stderr,
+          "{\"result\":\"%s\",\"exit\":%d,\"pages\":%d,\"ok_pages\":%d,"
+          "\"partial_pages\":%d,\"failed_pages\":%d}\n",
+          result, exit_code, last_page - first_page + 1, ok_pages,
+          partial_pages, failed_pages);
+
   FPDF_CloseDocument(document);
   FPDF_DestroyLibrary();
-  return ok ? 0 : 1;
+  return exit_code;
 }

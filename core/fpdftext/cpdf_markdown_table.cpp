@@ -4,6 +4,8 @@
 
 #include "core/fpdftext/cpdf_markdown_table.h"
 
+#include "core/fpdftext/cpdf_textpage_bidi_order.h"
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -31,9 +33,9 @@ constexpr float kVerticalWordXTol = 8.0f;
 constexpr float kStackedColumnPitch = 4.0f;
 constexpr float kStackedLetterGap = 1.5f;
 constexpr float kStackedWordGap = 6.0f;
-// A narrow header may have one loose letter pair. Prose wraps are wider.
-constexpr float kStackedHeaderSpan = 16.0f;
-constexpr float kStackedLooseGap = 3.0f;
+// Rotated header letters can sit a few points apart (page 41 measures up to
+// 3.3 pt). A body-text wrap is farther than kStackedWordGap.
+constexpr float kStackedLooseGap = 4.0f;
 // LEG-050: a wrap whose Y gap is under a full band break still needs a space.
 constexpr float kSmallWrapDrop = 2.5f;
 // Bilingual TOC script rebuild is only safe for narrow grids (LEG-045/CBUAE).
@@ -356,16 +358,44 @@ std::optional<WideString> ReadSideBySideVerticalWords(
       continue;
     }
     const Owner& prev = *std::prev(next);
-    if (prev.column == next->column) {
-      prev.column->items.push_back(space);
+    if (prev.column != next->column) {
+      continue;
     }
+    // Index order interleaves the stacks, so a word space from the next
+    // column can land between two touching letters (المديونية). A space
+    // belongs here only when those letters have a word gap.
+    const Item* prev_letter = nullptr;
+    const Item* next_letter = nullptr;
+    for (const Item& item : prev.column->items) {
+      if (item.index == prev.index) {
+        prev_letter = &item;
+      }
+      if (item.index == next->index) {
+        next_letter = &item;
+      }
+    }
+    if (!prev_letter || !next_letter) {
+      continue;
+    }
+    const Item& lower =
+        prev_letter->bottom <= next_letter->bottom ? *prev_letter : *next_letter;
+    const Item& upper =
+        prev_letter->bottom <= next_letter->bottom ? *next_letter : *prev_letter;
+    if (upper.bottom - lower.top <= kStackedLetterGap) {
+      continue;
+    }
+    prev.column->items.push_back(space);
   }
   const float max_width = std::max(18.f, median_h * 2.5f);
   bool word_gap = false;
   std::vector<WideString> column_text;
   column_text.reserve(columns.size());
-  auto is_letter = [](wchar_t ch) {
-    return IsArabicLetter(ch) || IsLatinLetter(ch);
+  auto is_digit = [](wchar_t ch) {
+    return (ch >= L'0' && ch <= L'9') || (ch >= 0x0660 && ch <= 0x0669) ||
+           (ch >= 0x06F0 && ch <= 0x06F9);
+  };
+  auto is_letter = [&](wchar_t ch) {
+    return !is_digit(ch) && (IsArabicLetter(ch) || IsLatinLetter(ch));
   };
   for (Column& column : columns) {
     const float width = std::max(1.f, column.x_hi - column.x_lo);
@@ -401,21 +431,35 @@ std::optional<WideString> ReadSideBySideVerticalWords(
       }
       const bool both_letters =
           is_letter(stacked[i].unicode) && is_letter(stacked[i - 1].unicode);
+      const bool both_digits =
+          is_digit(stacked[i].unicode) && is_digit(stacked[i - 1].unicode);
       // Wrapped prose leaves a couple of points between lines. A rotated
       // word's letters touch, so that gap is not a header and stays a wrap.
       // A mark run (****) sits just above the word and does take a space.
       auto is_mark = [](wchar_t ch) {
         return ch == L'*' || ch == 0x066D || ch == 0x2217;
       };
-      if (both_letters && gap > kStackedLetterGap) {
-        const float span =
-            items.empty() ? 0.f : items.back().x - items.front().x;
-        const bool narrow_header = columns.size() >= 2 &&
-                                   span <= kStackedHeaderSpan &&
-                                   gap <= kStackedLooseGap;
-        if (!narrow_header) {
+      // Page 21: ٥ and ٠ sit 1.9 pt apart. Eastern digits fall inside the
+      // Arabic letter range, and that gap is not a word boundary.
+      if (both_digits) {
+        if (gap > kStackedLooseGap) {
           return std::nullopt;
         }
+        prev_top = std::max(prev_top, stacked[i].top);
+        continue;
+      }
+      if (both_letters && gap > kStackedLetterGap) {
+        // Several tall stacks are a rotated header. Each column already had
+        // to be a narrow stack, so a loose letter gap is not a prose wrap.
+        const bool stacked_header =
+            columns.size() >= 2 && gap <= kStackedLooseGap;
+        if (!stacked_header) {
+          return std::nullopt;
+        }
+        // The word space is often a hairline that misses the cell. The gap
+        // itself is the boundary: جزئية / مقابل, ضمانات / أو.
+        word_gap = true;
+        break_before.push_back(stacked[i].index);
       }
       if (!both_letters && gap > kStackedLetterGap &&
           (is_mark(stacked[i].unicode) || is_mark(stacked[i - 1].unicode))) {
@@ -1433,16 +1477,16 @@ WideString JoinDetachedCellPunctuation(WideString cell) {
 
 }  // namespace
 
-WideString BuildRuledTableMarkdown(
-    const cpdf_textpage_table_frame::TableFrame& frame,
-    const std::vector<MarkdownChar>& chars,
-    std::vector<bool>* consumed,
-    size_t* first_char_index) {
-  if (first_char_index) {
-    *first_char_index = std::numeric_limits<size_t>::max();
+bool BuildRuledTable(const cpdf_textpage_table_frame::TableFrame& frame,
+                     const std::vector<MarkdownChar>& chars,
+                     std::vector<bool>* consumed,
+                     BuiltRuledTable* out) {
+  if (!out) {
+    return false;
   }
+  *out = BuiltRuledTable();
   if (frame.horizontal_rules.size() < 2 || frame.vertical_rules.size() < 2) {
-    return WideString();
+    return false;
   }
 
   const CFX_FloatRect bounds = NormalizeRect(frame.bounds);
@@ -1450,21 +1494,22 @@ WideString BuildRuledTableMarkdown(
       cpdf_textpage_table_frame::BuildRuledCellGrid(frame);
   topology = DropSpacerColumns(std::move(topology), chars, bounds);
   if (topology.h_levels.size() < 2 || topology.v_levels.size() < 2) {
-    return WideString();
+    return false;
   }
 
   // Probe before consuming characters. A rejected slide stays prose.
   const CellAssignment probe = AssignCharsToCells(
       chars, bounds, topology.h_levels, topology.v_levels, nullptr, nullptr);
   if (IsSparseOneCellSlide(topology, probe.cell_glyphs)) {
-    return WideString();
+    return false;
   }
 
   const size_t rows = topology.h_levels.size() - 1;
   const size_t cols = topology.v_levels.size() - 1;
+  size_t first = std::numeric_limits<size_t>::max();
   CellAssignment assigned =
       AssignCharsToCells(chars, bounds, topology.h_levels, topology.v_levels,
-                         consumed, first_char_index);
+                         consumed, &first);
   AbsorbCrossedRuns(&topology, &assigned.cell_glyphs);
   const bool rtl = assigned.arabic_letters > assigned.latin_letters;
 
@@ -1488,17 +1533,24 @@ WideString BuildRuledTableMarkdown(
                        [](const MarkdownChar& a, const MarkdownChar& b) {
                          return a.index < b.index;
                        });
-      texts[i] =
-          JoinDetachedCellPunctuation(AssembleCellFromGlyphs(std::move(glyphs)));
+      texts[i] = cpdf_textpage_bidi_order::RepairExtractedParentheses(
+          JoinDetachedCellPunctuation(AssembleCellFromGlyphs(std::move(glyphs))));
     }
-    return EmitHtmlTable(topology, texts, rtl);
+    out->bounds = bounds;
+    out->topology = std::move(topology);
+    out->texts = std::move(texts);
+    out->first_char_index = first;
+    out->rtl = rtl;
+    out->html = true;
+    return true;
   }
 
   CellGrid grid(rows, std::vector<WideString>(cols));
   for (size_t r = 0; r < rows; ++r) {
     for (size_t c = 0; c < cols; ++c) {
-      grid[r][c] = JoinDetachedCellPunctuation(
-          AssembleCellFromGlyphs(std::move(assigned.cell_glyphs[r][c])));
+      grid[r][c] = cpdf_textpage_bidi_order::RepairExtractedParentheses(
+          JoinDetachedCellPunctuation(
+              AssembleCellFromGlyphs(std::move(assigned.cell_glyphs[r][c]))));
     }
   }
 
@@ -1509,7 +1561,265 @@ WideString BuildRuledTableMarkdown(
       std::reverse(row.begin(), row.end());
     }
   }
-  return EmitGfmTable(grid);
+  out->bounds = bounds;
+  out->gfm = EmitGfmTable(grid);
+  out->first_char_index = first;
+  out->rtl = rtl;
+  out->html = false;
+  return !out->gfm.IsEmpty();
+}
+
+WideString EmitBuiltRuledTable(const BuiltRuledTable& table) {
+  if (!table.html) {
+    return table.gfm;
+  }
+  return EmitHtmlTable(table.topology, table.texts, table.rtl);
+}
+
+WideString BuildRuledTableMarkdown(
+    const cpdf_textpage_table_frame::TableFrame& frame,
+    const std::vector<MarkdownChar>& chars,
+    std::vector<bool>* consumed,
+    size_t* first_char_index) {
+  if (first_char_index) {
+    *first_char_index = std::numeric_limits<size_t>::max();
+  }
+  BuiltRuledTable table;
+  if (!BuildRuledTable(frame, chars, consumed, &table)) {
+    return WideString();
+  }
+  if (first_char_index) {
+    *first_char_index = table.first_char_index;
+  }
+  return EmitBuiltRuledTable(table);
+}
+
+namespace {
+
+bool ParseColumnNumber(const WideString& text, int* value) {
+  WideString trimmed = text;
+  trimmed.TrimWhitespace();
+  if (trimmed.IsEmpty() || !value) {
+    return false;
+  }
+  int parsed = 0;
+  for (size_t i = 0; i < trimmed.GetLength(); ++i) {
+    const wchar_t ch = trimmed[i];
+    int digit = -1;
+    if (ch >= L'0' && ch <= L'9') {
+      digit = ch - L'0';
+    } else if (ch >= 0x0660 && ch <= 0x0669) {
+      digit = ch - 0x0660;
+    } else if (ch >= 0x06F0 && ch <= 0x06F9) {
+      digit = ch - 0x06F0;
+    }
+    if (digit < 0) {
+      return false;
+    }
+    parsed = parsed * 10 + digit;
+  }
+  *value = parsed;
+  return true;
+}
+
+// Column numbers in reading order. Arabic tables read the rightmost column
+// first. Returns false unless every first-row cell is one number and the
+// numbers increase by one.
+bool ColumnNumberRun(const BuiltRuledTable& table,
+                     int* first,
+                     int* last) {
+  if (!table.html || table.topology.h_levels.size() < 2 ||
+      table.topology.v_levels.size() < 2) {
+    return false;
+  }
+  const size_t cols = table.topology.v_levels.size() - 1;
+  std::vector<int> owner(cols, -1);
+  for (size_t i = 0; i < table.topology.cells.size(); ++i) {
+    const auto& cell = table.topology.cells[i];
+    if (cell.row != 0 || cell.colspan != 1 || cell.rowspan != 1) {
+      if (cell.row == 0) {
+        return false;
+      }
+      continue;
+    }
+    if (cell.col < cols) {
+      owner[cell.col] = static_cast<int>(i);
+    }
+  }
+  int previous = 0;
+  for (size_t step = 0; step < cols; ++step) {
+    const size_t col = table.rtl ? cols - 1 - step : step;
+    if (owner[col] < 0 ||
+        static_cast<size_t>(owner[col]) >= table.texts.size()) {
+      return false;
+    }
+    int number = 0;
+    if (!ParseColumnNumber(table.texts[static_cast<size_t>(owner[col])],
+                           &number)) {
+      return false;
+    }
+    if (step == 0) {
+      if (first) {
+        *first = number;
+      }
+    } else if (number != previous + 1) {
+      return false;
+    }
+    previous = number;
+  }
+  if (last) {
+    *last = previous;
+  }
+  return cols > 0;
+}
+
+size_t TableRows(const BuiltRuledTable& table) {
+  if (table.topology.h_levels.size() < 2) {
+    return 0;
+  }
+  return table.topology.h_levels.size() - 1;
+}
+
+size_t TrailingEmptyRows(const BuiltRuledTable& table) {
+  const size_t rows = TableRows(table);
+  if (rows == 0 || table.topology.v_levels.size() < 2) {
+    return 0;
+  }
+  const size_t cols = table.topology.v_levels.size() - 1;
+  size_t empty = 0;
+  for (size_t back = 0; back < rows; ++back) {
+    const size_t row = rows - 1 - back;
+    bool any = false;
+    for (size_t i = 0; i < table.topology.cells.size(); ++i) {
+      const auto& cell = table.topology.cells[i];
+      if (row < cell.row || row >= cell.row + cell.rowspan) {
+        continue;
+      }
+      if (i < table.texts.size() && !table.texts[i].IsEmpty()) {
+        any = true;
+        break;
+      }
+    }
+    if (any) {
+      break;
+    }
+    ++empty;
+  }
+  return empty;
+}
+
+// Insert one header row above the trailing empty body. A cell that ended on
+// the old last header row grows by one row. A cell that started on that row
+// moves down with the body.
+void PadHeaderRow(BuiltRuledTable* table, size_t body_rows) {
+  const size_t rows = TableRows(*table);
+  if (rows <= body_rows + 1) {
+    return;
+  }
+  const size_t last_header = rows - body_rows - 1;
+  for (auto& cell : table->topology.cells) {
+    if (cell.row > last_header) {
+      ++cell.row;
+    } else if (cell.row == last_header) {
+      ++cell.row;
+    } else if (cell.row + cell.rowspan - 1 >= last_header) {
+      ++cell.rowspan;
+    }
+  }
+  table->topology.h_levels.push_back(table->topology.h_levels.back());
+}
+
+bool ContinuationGeometry(const BuiltRuledTable& upper,
+                          const BuiltRuledTable& lower) {
+  const CFX_FloatRect& a = upper.bounds;
+  const CFX_FloatRect& b = lower.bounds;
+  const float gap = a.bottom - b.top;
+  if (gap < 2.f || gap > 30.f) {
+    return false;
+  }
+  const float overlap =
+      std::min(a.right, b.right) - std::max(a.left, b.left);
+  const float narrower = std::min(a.right - a.left, b.right - b.left);
+  return narrower > 0.f && overlap * 5.f >= narrower * 4.f;
+}
+
+}  // namespace
+
+bool MergeContinuationSlice(BuiltRuledTable* upper,
+                            const BuiltRuledTable& lower) {
+  if (!upper || !upper->html || !lower.html || upper->rtl != lower.rtl) {
+    return false;
+  }
+  if (!ContinuationGeometry(*upper, lower)) {
+    return false;
+  }
+  int upper_first = 0;
+  int upper_last = 0;
+  int lower_first = 0;
+  int lower_last = 0;
+  if (!ColumnNumberRun(*upper, &upper_first, &upper_last) ||
+      !ColumnNumberRun(lower, &lower_first, &lower_last) ||
+      lower_first != upper_last + 1) {
+    return false;
+  }
+  const size_t body = TrailingEmptyRows(*upper);
+  if (body == 0 || body != TrailingEmptyRows(lower)) {
+    return false;
+  }
+  BuiltRuledTable padded_upper = *upper;
+  BuiltRuledTable padded_lower = lower;
+  size_t rows = std::max(TableRows(padded_upper), TableRows(padded_lower));
+  while (TableRows(padded_upper) < rows) {
+    const size_t before = TableRows(padded_upper);
+    PadHeaderRow(&padded_upper, body);
+    if (TableRows(padded_upper) == before) {
+      return false;
+    }
+  }
+  while (TableRows(padded_lower) < rows) {
+    const size_t before = TableRows(padded_lower);
+    PadHeaderRow(&padded_lower, body);
+    if (TableRows(padded_lower) == before) {
+      return false;
+    }
+  }
+
+  const size_t upper_cols = padded_upper.topology.v_levels.size() - 1;
+  const size_t lower_cols = padded_lower.topology.v_levels.size() - 1;
+  // Arabic emission starts at the rightmost column. The upper slice is the
+  // earlier column run, so it occupies the high column indices.
+  const size_t upper_shift = padded_upper.rtl ? lower_cols : 0;
+  const size_t lower_col_shift = padded_upper.rtl ? 0 : upper_cols;
+
+  BuiltRuledTable merged;
+  merged.bounds = CFX_FloatRect(
+      std::min(padded_upper.bounds.left, padded_lower.bounds.left),
+      std::min(padded_upper.bounds.bottom, padded_lower.bounds.bottom),
+      std::max(padded_upper.bounds.right, padded_lower.bounds.right),
+      std::max(padded_upper.bounds.top, padded_lower.bounds.top));
+  merged.rtl = padded_upper.rtl;
+  merged.html = true;
+  merged.first_char_index =
+      std::min(padded_upper.first_char_index, padded_lower.first_char_index);
+  merged.topology.h_levels = padded_upper.topology.h_levels;
+  merged.topology.v_levels.clear();
+  const size_t cols = upper_cols + lower_cols;
+  for (size_t c = 0; c <= cols; ++c) {
+    merged.topology.v_levels.push_back(static_cast<float>(c));
+  }
+  auto append_slice = [&](const BuiltRuledTable& slice, size_t shift) {
+    for (size_t i = 0; i < slice.topology.cells.size(); ++i) {
+      auto cell = slice.topology.cells[i];
+      cell.col += shift;
+      merged.topology.cells.push_back(cell);
+      merged.texts.push_back(i < slice.texts.size() ? slice.texts[i]
+                                                    : WideString());
+    }
+  };
+  append_slice(padded_upper, upper_shift);
+  append_slice(padded_lower, lower_col_shift);
+  *upper = std::move(merged);
+  return true;
 }
 
 }  // namespace cpdf_markdown

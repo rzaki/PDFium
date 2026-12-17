@@ -6,6 +6,7 @@
 
 #include "core/fpdftext/cpdf_textpage.h"
 
+#include "core/fpdftext/cpdf_decode_quality.h"
 #include "core/fpdftext/cpdf_textpage_arabic_char.h"
 #include "core/fpdftext/cpdf_textpage_arabic_extract.h"
 #include "core/fpdftext/cpdf_textpage_bidi_order.h"
@@ -667,12 +668,15 @@ CPDF_TextPage::~CPDF_TextPage() = default;
 
 void CPDF_TextPage::Init() {
   text_buf_.SetAllocStep(10240);
+  dropped_glyph_count_ = 0;
   ProcessObject();
   // The purge edits `char_list_` and `text_buf_`, so `char_indices_` must be
   // built after it.
   PurgeAlefSpaceShaddaCollisions();
   BuildCharIndices();
   CollectGraphicLabels();
+  decode_quality_ = cpdf_decode_quality::ScorePageText(GetAllPageText());
+  decode_quality_.dropped_glyphs = dropped_glyph_count_;
 }
 
 void CPDF_TextPage::BuildCharIndices() {
@@ -3414,6 +3418,11 @@ void CPDF_TextPage::ProcessTextObjectItems(
       if (chosen.IsEmpty()) {
         // The omitted glyph still occupies advance. Extend the previous box
         // across it so a later visual gap pass does not invent a word space.
+        // A kashida fragment is an intentional omit, not a decode failure.
+        if (!font_decoder_->IsKashidaDrop(font.Get(), item.char_code_,
+                                          tounicode_char)) {
+          ++dropped_glyph_count_;
+        }
         MergeOmittedGlyphIntoPrevious(char_box, display_font_size);
         continue;
       }
@@ -3441,6 +3450,7 @@ void CPDF_TextPage::ProcessTextObjectItems(
         // scheduling. That token is not prose, so it is not written into the
         // line. The advance is kept so the next glyph does not close up.
         if (decoded.tier == pdfium_font_decoder::DecodeTier::kOcrPlaceholder) {
+          ++dropped_glyph_count_;
           MergeOmittedGlyphIntoPrevious(char_box, display_font_size);
           continue;
         }
@@ -3457,6 +3467,7 @@ void CPDF_TextPage::ProcessTextObjectItems(
     // Never inject U+FFFD mid-word (CBUAE justified stretchers and other
     // unresolved placeholders). Omit the glyph and extend the previous box.
     if (unicode.GetLength() == 1 && unicode[0] == 0xfffd) {
+      ++dropped_glyph_count_;
       MergeOmittedGlyphIntoPrevious(char_box, display_font_size);
       continue;
     }

@@ -953,23 +953,23 @@
 ب - نظام الأخطار المصرفية والقواعد الصادرة في شأن تطبيقه.
 صحيفــة هـويـة العميـل
 
-نـمـوذج أ.م )١(
+نـمـوذج أ.م (١)
 <table>
-<tr><td colspan="2" rowspan="4">ــــريــــخ :</td><td>رمته<br>مع القصر في<br>ق الإدارة أو الوكالة</td><td colspan="4">نسبة الاسهام )٪(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="2">العميل بصفته وليًا طبيعيًا على أولاده القص<br>إذا كان الولي لديه توكيل عام عن القصر، أو نسبة مساه<br>الشركة تتجاوز ٥٠ ٪ أو للولي حق السيطرة عن طريق ح</td><td colspan="4">أهلية التصرف</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="4">اسم العميل<br>ورقم البطاقة المدنية</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">بيانات عن المساهمين في المؤسسة أو الشركة المقترضة أو المقدم لها التمويل<br>)في حالة الشركات المساهمة تدون أسماء الرئيس ونائبه والعضو المنتدب<br>ومن له صلاحية الإقتراض أو الحصول على التمويل حسب الترتيب المذكور(</td><td colspan="4" rowspan="2">حدود المسئولية</td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="6">مـــــــــلاحــــــظــــــــــــــــــــــــات</td><td rowspan="6"></td><td rowspan="6"></td><td rowspan="6"></td><td rowspan="6"></td><td rowspan="6"></td></tr>
+<tr><td colspan="2" rowspan="4">ــــريــــخ :</td><td rowspan="3">العميل بصفته وليًا طبيعيًا على أولاده القصر<br>إذا كان الولي لديه توكيل عام عن القصر، أو نسبة مساهمته مع القصر في<br>الشركة تتجاوز ٥٠ ٪ أو للولي حق السيطرة عن طريق حق الإدارة أو الوكالة</td><td colspan="4">نسبة الاسهام (٪)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="4">أهلية التصرف</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="4">اسم العميل ورقم البطاقة المدنية</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">بيانات عن المساهمين في المؤسسة أو الشركة المقترضة أو المقدم لها التمويل (في حالة الشركات المساهمة تدون أسماء الرئيس ونائبه والعضو المنتدب ومن له صلاحية الإقتراض أو الحصول على التمويل حسب الترتيب المذكور)</td><td colspan="4" rowspan="2">حدود المسئولية</td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="6">مـــــــــلاحــــــظــــــــــــــــــــــــات</td><td rowspan="6"></td><td rowspan="6"></td><td rowspan="6"></td><td rowspan="6"></td><td rowspan="6"></td></tr>
 <tr><td rowspan="4"></td><td rowspan="4"></td></tr>
-<tr><td colspan="4">نسبة الاسهام )٪(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="4">نسبة الاسهام (٪)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الجنسية</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="4" rowspan="2">الاسم<br>ورقم البطاقة المدنية</td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td></tr>
+<tr><td colspan="4" rowspan="2">الاسم ورقم البطاقة المدنية</td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td></tr>
 <tr><td rowspan="2">الرقــم الســري</td><td rowspan="2">مقـيـم/غيـر مقـيـم</td></tr>
-<tr><td rowspan="6">بيانات عن العميل المقترض أو المقدم له التمويل<br>)في حالة العميل الأجنبي يكفي تدوين الاسم<br>بالأحرف اللاتينية( )*(</td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="2">رأس المال</td><td colspan="5" rowspan="2"></td></tr>
+<tr><td rowspan="6">بيانات عن العميل المقترض أو المقدم له التمويل<br>(في حالة العميل الأجنبي يكفي تدوين الاسم<br>بالأحرف اللاتينية) (*)</td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="5"></td><td rowspan="2">رأس المال</td><td colspan="5" rowspan="2"></td></tr>
 <tr><td colspan="2" rowspan="5">قـــســـم الائـتـمــــــان</td></tr>
 <tr><td>تاريخ التأسيس</td><td colspan="5"></td></tr>
 <tr><td>السجل التجاري</td><td colspan="5"></td></tr>
 <tr><td>الجنسية</td><td colspan="5"></td></tr>
-<tr><td colspan="4">عنوان العمل<br>الإسم باللاتينية<br>الإسم بالعربية</td><td colspan="4">العمل )كما هو<br>مسجل في<br>الوثائق الرسمية(</td><td colspan="4">العمل<br>)كما هو فعلا(ً</td><td>الطبيعة القانونية</td><td colspan="5"></td></tr>
+<tr><td colspan="4">الإسم بالعربية الإسم باللاتينية عنوان العمل</td><td colspan="4">العمل (كما هو<br>مسجل في<br>الوثائق الرسمية)</td><td colspan="4">العمل<br>(كما هو فعلا)ً</td><td>الطبيعة القانونية</td><td colspan="5"></td></tr>
 </table>
 
 إدارة الرقابة المكتبيـة
@@ -983,10 +983,10 @@
 التا
 ١ - يجب مراجعة التعليمات قبل ملء النموذج.
 ٢ - ترفق نسختان من هذا النموذج ومرفقاته.
-٣ - ترسل البيانات الخاصة بالأشخاص الطبيعيين في النموذج أ.م) ١/أ(
-)*( الحساب المشترك: يتعين تحديد نسبة إسهام كل طرف من أطراف الحساب المشترك، أو إذا كان الحساب مشترك
+٣ - ترسل البيانات الخاصة بالأشخاص الطبيعيين في النموذج أ.م( ١/أ)
+(*) الحساب المشترك: يتعين تحديد نسبة إسهام كل طرف من أطراف الحساب المشترك، أو إذا كان الحساب مشترك
 
-تضامني ففي هذه الحالة يتم توضيح ذلك بالطبيعة القانونية بحيث يدون )حساب مشترك تضامني(
+تضامني ففي هذه الحالة يتم توضيح ذلك بالطبيعة القانونية بحيث يدون (حساب مشترك تضامني)
 
 توقيــع البنــك المركــزي
 
@@ -1001,7 +1001,7 @@
 ب - نظام الأخطار المصرفية والقواعد الصادرة في شأن تطبيقه.
 نموذج الحسابات الشخصية
 
-نموذج أ.م )١/أ(
+نموذج أ.م (١/أ)
 
 بنـك الكويت المركزي
 
@@ -1036,7 +1036,7 @@
 ب - نظام الأخطار المصرفية والقواعد الصادرة في شأن تطبيقه.
 كشف التسهيلات الائتمانية/عمليات التمويل
 
-نموذج أ.م )٢(
+نموذج أ.م (٢)
 
 قـــســـم الائـتـمــــــان كـمـا فـي
 
@@ -1050,28 +1050,28 @@
 
 » المبالغ بآلاف الدنانير«
 
-)*( القروض، السحب على المكشوف، أوراق مخصومة، بطاقات الإئتمان المصدرة، إعتمادات مستندية، قبول مصرفي، ضمانات مصرفية، عمليات القطع الأجنبي، مرابحة، مساومة، مضاربة، مشاركة، إجارة تمويلية، استصناع، عمليات تمويل أخرى.
+(*) القروض، السحب على المكشوف، أوراق مخصومة، بطاقات الإئتمان المصدرة، إعتمادات مستندية، قبول مصرفي، ضمانات مصرفية، عمليات القطع الأجنبي، مرابحة، مساومة، مضاربة، مشاركة، إجارة تمويلية، استصناع، عمليات تمويل أخرى.
 
-)**( يراعى في تحديد الغرض من التسهيلات أو التمويل الإلتزام بالتعليمات الصادرة عن بنك الكويت المركزي في هذا الشأن.
+(**) يراعى في تحديد الغرض من التسهيلات أو التمويل الإلتزام بالتعليمات الصادرة عن بنك الكويت المركزي في هذا الشأن.
 
-)***( يشمل الفوائد والعمولات المحتسبة على التسهيلات الائتمانية وهوامش وحصص الأرباح في عمليات التمويل الإسلامية.
+(***) يشمل الفوائد والعمولات المحتسبة على التسهيلات الائتمانية وهوامش وحصص الأرباح في عمليات التمويل الإسلامية.
 
-)****( تمثل الفوائد والعمولات منذ تاريخ منح أو تجديد التسهيلات/عمليات التمويل، سواء كانت مسددة أو غير مسددة، وفي حالة توفر أكثر من بيان واحد لكل حساب، يفرد سطر خاص لكل بيان. توقيع وختم البنك/ الشركة
+(****) تمثل الفوائد والعمولات منذ تاريخ منح أو تجديد التسهيلات/عمليات التمويل، سواء كانت مسددة أو غير مسددة، وفي حالة توفر أكثر من بيان واحد لكل حساب، يفرد سطر خاص لكل بيان. توقيع وختم البنك/ الشركة
 <table>
-<tr><td>)١٤(</td><td>الرقم السري</td><td>للكفيل</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="2">)١٢( )١٣(</td><td rowspan="2">الضمانات</td><td>القيمة</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>(١٤)</td><td colspan="2">الرقم السري للكفيل</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="2">(١٢) (١٣)</td><td rowspan="2">الضمانات</td><td>القيمة</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td>النوع</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td>)١١(</td><td>نوع</td><td>العملة</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td>)١٠(</td><td colspan="2">نسبة الربح<br>أو الخصم أو<br>سعر الفائدة</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td>)٩(</td><td colspan="2">تاريخ استحقاق<br>التسهيلات أو<br>التمويل</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td>)٨(</td><td colspan="2">تاريخ منح<br>التسهيلات أو<br>التمويل</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td>)٧(</td><td colspan="2">الفوائد والعمولات<br>أو الأرباح المحتسبة<br>)****(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td>)6(</td><td colspan="2">الرصيد )***(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td>)5(</td><td colspan="2">الحدود الممنوحة</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td>)٤(</td><td colspan="2">من التسهيلات أو<br>رمز نوع الغرض<br>التمويل )**(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td>)٣(</td><td colspan="2">رقم التسهيل الائتماني<br>أو عملية التمويل<br>)رقم الحساب(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td>)٢(</td><td colspan="2">أو عمليات التمويل<br>رمز نوع التسهيلات<br>)*(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td>)١(</td><td colspan="2">الرقم السري</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>(١١)</td><td colspan="2">نوع العملة</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>(١٠)</td><td colspan="2">سعر الفائدة أو الخصم أو نسبة الربح</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>(٩)</td><td colspan="2">تاريخ استحقاق التسهيلات أو التمويل</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>(٨)</td><td colspan="2">تاريخ منح التسهيلات أو التمويل</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>(٧)</td><td colspan="2">الفوائد والعمولات أو الأرباح المحتسبة (****)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>(6)</td><td colspan="2">الرصيد (***)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>(5)</td><td colspan="2">الحدود الممنوحة</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>(٤)</td><td colspan="2">من التسهيلات أو<br>رمز نوع الغرض<br>التمويل (**)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>(٣)</td><td colspan="2">رقم التسهيل الائتماني أو عملية التمويل (رقم الحساب)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>(٢)</td><td colspan="2">رمز نوع التسهيلات أو عمليات التمويل (*)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>(١)</td><td colspan="2">الرقم السري</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 </table>
 
 ## Page 24
@@ -1285,9 +1285,9 @@
 27
 ١ - نظام الأخطار المصرفية والقواعد الصادرة في شأن تطبيقه.
 د - تعميم بشأن تزويد بنك الكويت المركزي بجداول توضح جودة المحفظة الائتمانية والضمانات المقدمة مقابلها لدى البنوك المحلية.
-إجمالي التسهيلات الائتمانية/عمليات التمويل )النقدية وغير النقدية( المستخدمة
+إجمالي التسهيلات الائتمانية/عمليات التمويل (النقدية وغير النقدية) المستخدمة
 
-من قبل العملاء المقيمين )حتى ١٠ مليون دينار كويتي للعميل الواحد( والضمانات
+من قبل العملاء المقيمين (حتى ١٠ مليون دينار كويتي للعميل الواحد) والضمانات
 
 قـــســم الائـتـمــــــان المقدمة مقابلها كما في / /
 
@@ -1295,28 +1295,28 @@
 
 قـطـــاع الـرقـابـــــــة
 
-بنك الكويت المركزي جـدول رقـم )١(
+بنك الكويت المركزي جـدول رقـم (١)
 
 **اســــــم البنــــــك:** » المبالغ بالألف دينار «
 
-)*( مضمونة بنسبة 100 % فأكثر.
+(*) مضمونة بنسبة 100 % فأكثر.
 
-)**( مضمونة بنسبة تقل عن 100 %.
+(**) مضمونة بنسبة تقل عن 100 %.
 
-)***( تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر )نموذجي أم 3 و أم 20( والشريط الممغنط )CD ).
+(***) تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر (نموذجي أم 3 و أم 20) والشريط الممغنط (CD).
 
-)****( وفقًا للجدولين )9( و )10( المرفقين.
+(****) وفقًا للجدولين (9) و (10) المرفقين.
 <table>
-<tr><td>ـالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>الإجــمـ</td><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>التسهيلات غير</td><td>المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>مونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات المض</td><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">الإجــمــالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td colspan="2">التسهيلات غير المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات المضمونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2">التسهيلات المضمونة بكفالات شخصية</td><td>5</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>ية المضمونة جزئيًا عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتمان بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>نية المضمونة كليًا عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتما بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة جزئيًا بضمانات عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة كليًا بضمانات عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2" rowspan="2">البـيـــــــــــــــــان</td><td rowspan="2">أوالً/التسهيلات النقدية، موزعة على النحو التالي:</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td>***أ( منها القروض الاستهلاكية</td><td>ب( منها القروض المقسطة ***</td><td rowspan="2">إجمالي التسهيلات النقدية</td><td rowspan="2">ثانيًا: التسهيلات غير النقديـة، موزعـة على النحـو التالي</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td rowspan="2">إجمالي التسهيلات غير النقدية</td></tr>
 <tr><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td></td><td></td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td></tr>
 </table>
@@ -1349,9 +1349,9 @@
 28
 ١ - نظام الأخطار المصرفية والقواعد الصادرة في شأن تطبيقه.
 د - تعميم بشأن تزويد بنك الكويت المركزي بجداول توضح جودة المحفظة الائتمانية والضمانات المقدمة مقابلها لدى البنوك المحلية.
-إجمالي التسهيلات الائتمانية/عمليات التمويل )النقدية وغير النقدية( المستخدمة
+إجمالي التسهيلات الائتمانية/عمليات التمويل (النقدية وغير النقدية) المستخدمة
 
-من قبل العملاء المقيمين )أكثر من ١٠ حتى ٢٥ مليون دينار كويتي للعميل الواحد(
+من قبل العملاء المقيمين (أكثر من ١٠ حتى ٢٥ مليون دينار كويتي للعميل الواحد)
 
 قـــســم الائـتـمــــــان والضمانات المقدمة مقابلها كما في / /
 
@@ -1359,28 +1359,28 @@
 
 قـطـــاع الـرقـابـــــــة
 
-بنك الكويت المركزي جـدول رقـم )٢(
+بنك الكويت المركزي جـدول رقـم (٢)
 
 **اســــــم البنــــــك:** » المبالغ بالألف دينار «
 
-)*( مضمونة بنسبة 100 % فأكثر.
+(*) مضمونة بنسبة 100 % فأكثر.
 
-)**( مضمونة بنسبة تقل عن 100 %.
+(**) مضمونة بنسبة تقل عن 100 %.
 
-)***( تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر )نموذجي أم 3 و أم 20( والشريط الممغنط )CD ).
+(***) تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر (نموذجي أم 3 و أم 20) والشريط الممغنط (CD).
 
-)****( وفقًا للجدولين )9( و )10( المرفقين.
+(****) وفقًا للجدولين (9) و (10) المرفقين.
 <table>
-<tr><td>ـالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>الإجــمـ</td><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>التسهيلات غير</td><td>المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>مونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات المض</td><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">الإجــمــالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td colspan="2">التسهيلات غير المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات المضمونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2">التسهيلات المضمونة بكفالات شخصية</td><td>5</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>ية المضمونة جزئيًا عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتمان بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>نية المضمونة كليًا عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتما بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة جزئيًا بضمانات عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة كليًا بضمانات عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2" rowspan="2">البـيـــــــــــــــــان</td><td rowspan="2">أوالً/التسهيلات النقدية، موزعة على النحو التالي:</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td>***أ( منها القروض الاستهلاكية</td><td>ب( منها القروض المقسطة ***</td><td rowspan="2">إجمالي التسهيلات النقدية</td><td rowspan="2">ثانيًا: التسهيلات غير النقديـة، موزعـة على النحـو التالي</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td rowspan="2">إجمالي التسهيلات غير النقدية</td></tr>
 <tr><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td></td><td></td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td></tr>
 </table>
@@ -1413,9 +1413,9 @@
 29
 ١ - نظام الأخطار المصرفية والقواعد الصادرة في شأن تطبيقه.
 د - تعميم بشأن تزويد بنك الكويت المركزي بجداول توضح جودة المحفظة الائتمانية والضمانات المقدمة مقابلها لدى البنوك المحلية.
-إجمالي التسهيلات الائتمانية/عمليات التمويل )النقدية وغير النقدية( المستخدمة
+إجمالي التسهيلات الائتمانية/عمليات التمويل (النقدية وغير النقدية) المستخدمة
 
-من قبل العملاء المقيمين )أكثر من ٢٥ حتى ٥٠ مليون دينار كويتي للعميل الواحد(
+من قبل العملاء المقيمين (أكثر من ٢٥ حتى ٥٠ مليون دينار كويتي للعميل الواحد)
 
 قـــســم الائـتـمــــــان والضمانات المقدمة مقابلها كما في / /
 
@@ -1423,28 +1423,28 @@
 
 قـطـــاع الـرقـابـــــــة
 
-بنك الكويت المركزي جـدول رقـم )٣(
+بنك الكويت المركزي جـدول رقـم (٣)
 
 **اســــــم البنــــــك:** » المبالغ بالألف دينار «
 
-)*( مضمونة بنسبة 100 % فأكثر.
+(*) مضمونة بنسبة 100 % فأكثر.
 
-)**( مضمونة بنسبة تقل عن 100 %.
+(**) مضمونة بنسبة تقل عن 100 %.
 
-)***( تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر )نموذجي أم 3 و أم 20( والشريط الممغنط )CD ).
+(***) تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر (نموذجي أم 3 و أم 20) والشريط الممغنط (CD).
 
-)****( وفقًا للجدولين )9( و )10( المرفقين.
+(****) وفقًا للجدولين (9) و (10) المرفقين.
 <table>
-<tr><td>ـالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>الإجــمـ</td><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>التسهيلات غير</td><td>المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>مونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات المض</td><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">الإجــمــالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td colspan="2">التسهيلات غير المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات المضمونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2">التسهيلات المضمونة بكفالات شخصية</td><td>5</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>ية المضمونة جزئيًا عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتمان بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>نية المضمونة كليًا عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتما بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة جزئيًا بضمانات عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة كليًا بضمانات عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2" rowspan="2">البـيـــــــــــــــــان</td><td rowspan="2">أوالً/التسهيلات النقدية، موزعة على النحو التالي:</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td>***أ( منها القروض الاستهلاكية</td><td>ب( منها القروض المقسطة ***</td><td rowspan="2">إجمالي التسهيلات النقدية</td><td rowspan="2">ثانيًا: التسهيلات غير النقديـة، موزعـة على النحـو التالي</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td rowspan="2">إجمالي التسهيلات غير النقدية</td></tr>
 <tr><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td></td><td></td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td></tr>
 </table>
@@ -1477,9 +1477,9 @@
 30
 ١ - نظام الأخطار المصرفية والقواعد الصادرة في شأن تطبيقه.
 د - تعميم بشأن تزويد بنك الكويت المركزي بجداول توضح جودة المحفظة الائتمانية والضمانات المقدمة مقابلها لدى البنوك المحلية.
-إجمالي التسهيلات الائتمانية/عمليات التمويل )النقدية وغير النقدية( المستخدمة
+إجمالي التسهيلات الائتمانية/عمليات التمويل (النقدية وغير النقدية) المستخدمة
 
-من قبل العملاء المقيمين )أكثر من ٥٠ مليون دينار كويتي(
+من قبل العملاء المقيمين (أكثر من ٥٠ مليون دينار كويتي)
 
 قـــســم الائـتـمــــــان والضمانات المقدمة مقابلها كما في / /
 
@@ -1487,28 +1487,28 @@
 
 قـطـــاع الـرقـابـــــــة
 
-بنك الكويت المركزي جـدول رقـم )٤(
+بنك الكويت المركزي جـدول رقـم (٤)
 
 **اســــــم البنــــــك:** » المبالغ بالألف دينار «
 
-)*( مضمونة بنسبة 100 % فأكثر.
+(*) مضمونة بنسبة 100 % فأكثر.
 
-)**( مضمونة بنسبة تقل عن 100 %.
+(**) مضمونة بنسبة تقل عن 100 %.
 
-)***( تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر )نموذجي أم 3 و أم 20( والشريط الممغنط )CD ).
+(***) تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر (نموذجي أم 3 و أم 20) والشريط الممغنط (CD).
 
-)****( وفقًا للجدولين )9( و )10( المرفقين.
+(****) وفقًا للجدولين (9) و (10) المرفقين.
 <table>
-<tr><td>ـالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>الإجــمـ</td><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>التسهيلات غير</td><td>المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>مونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات المض</td><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">الإجــمــالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td colspan="2">التسهيلات غير المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات المضمونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2">التسهيلات المضمونة بكفالات شخصية</td><td>5</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>ية المضمونة جزئيًا عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتمان بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>نية المضمونة كليًا عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتما بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة جزئيًا بضمانات عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة كليًا بضمانات عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2" rowspan="2">البـيـــــــــــــــــان</td><td rowspan="2">أوالً/التسهيلات النقدية، موزعة على النحو التالي:</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td>***أ( منها القروض الاستهلاكية</td><td>ب( منها القروض المقسطة ***</td><td rowspan="2">إجمالي التسهيلات النقدية</td><td rowspan="2">ثانيًا: التسهيلات غير النقديـة، موزعـة على النحـو التالي</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td rowspan="2">إجمالي التسهيلات غير النقدية</td></tr>
 <tr><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td></td><td></td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td></tr>
 </table>
@@ -1541,9 +1541,9 @@
 31
 ١ - نظام الأخطار المصرفية والقواعد الصادرة في شأن تطبيقه.
 د - تعميم بشأن تزويد بنك الكويت المركزي بجداول توضح جودة المحفظة الائتمانية والضمانات المقدمة مقابلها لدى البنوك المحلية.
-إجمالي التسهيلات الائتمانية/عمليات التمويل )النقدية وغير النقدية( المستخدمة
+إجمالي التسهيلات الائتمانية/عمليات التمويل (النقدية وغير النقدية) المستخدمة
 
-من قبل العملاء غير المقيمين )حتى ١٠ مليون دينار كويتي للعميل الواحد(
+من قبل العملاء غير المقيمين (حتى ١٠ مليون دينار كويتي للعميل الواحد)
 
 قـــســم الائـتـمــــــان والضمانات المقدمة مقابلها كما في / /
 
@@ -1551,28 +1551,28 @@
 
 قـطـــاع الـرقـابـــــــة
 
-بنك الكويت المركزي جـدول رقـم )٥(
+بنك الكويت المركزي جـدول رقـم (٥)
 
 **اســــــم البنــــــك:** » المبالغ بالألف دينار «
 
-)*( مضمونة بنسبة 100 % فأكثر.
+(*) مضمونة بنسبة 100 % فأكثر.
 
-)**( مضمونة بنسبة تقل عن 100 %.
+(**) مضمونة بنسبة تقل عن 100 %.
 
-)***( تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر )نموذجي أم 3 و أم 20( والشريط الممغنط )CD ).
+(***) تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر (نموذجي أم 3 و أم 20) والشريط الممغنط (CD).
 
-)****( وفقًا للجدولين )9( و )10( المرفقين.
+(****) وفقًا للجدولين (9) و (10) المرفقين.
 <table>
-<tr><td>ـالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>الإجــمـ</td><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>التسهيلات غير</td><td>المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>مونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات المض</td><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">الإجــمــالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td colspan="2">التسهيلات غير المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات المضمونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2">التسهيلات المضمونة بكفالات شخصية</td><td>5</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>ية المضمونة جزئيًا عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتمان بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>نية المضمونة كليًا عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتما بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة جزئيًا بضمانات عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة كليًا بضمانات عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2" rowspan="2">البـيـــــــــــــــــان</td><td rowspan="2">أوالً/التسهيلات النقدية، موزعة على النحو التالي:</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td>***أ( منها القروض الاستهلاكية</td><td>ب( منها القروض المقسطة ***</td><td rowspan="2">إجمالي التسهيلات النقدية</td><td rowspan="2">ثانيًا: التسهيلات غير النقديـة، موزعـة على النحـو التالي</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td rowspan="2">إجمالي التسهيلات غير النقدية</td></tr>
 <tr><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td></td><td></td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td></tr>
 </table>
@@ -1604,9 +1604,9 @@
 
 32
 
-إجمالي التسهيلات الائتمانية/عمليات التمويل )النقدية وغير النقدية( المستخدمة
+إجمالي التسهيلات الائتمانية/عمليات التمويل (النقدية وغير النقدية) المستخدمة
 
-من قبل العملاء غير المقيمين )أكثر من ١٠ حتى ٢٥ مليون دينار كويتي للعميل الواحد(
+من قبل العملاء غير المقيمين (أكثر من ١٠ حتى ٢٥ مليون دينار كويتي للعميل الواحد)
 
 قـــســم الائـتـمــــــان والضمانات المقدمة مقابلها كما في / /
 
@@ -1614,28 +1614,28 @@
 
 قـطـــاع الـرقـابـــــــة
 
-بنك الكويت المركزي جـدول رقـم )٦(
+بنك الكويت المركزي جـدول رقـم (٦)
 
 **اســــــم البنــــــك:** » المبالغ بالألف دينار «
 
-)*( مضمونة بنسبة 100 % فأكثر.
+(*) مضمونة بنسبة 100 % فأكثر.
 
-)**( مضمونة بنسبة تقل عن 100 %.
+(**) مضمونة بنسبة تقل عن 100 %.
 
-)***( تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر )نموذجي أم 3 و أم 20( والشريط الممغنط )CD ).
+(***) تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر (نموذجي أم 3 و أم 20) والشريط الممغنط (CD).
 
-)****( وفقًا للجدولين )9( و )10( المرفقين.
+(****) وفقًا للجدولين (9) و (10) المرفقين.
 <table>
-<tr><td>ـالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>الإجــمـ</td><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>التسهيلات غير</td><td>المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>مونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات المض</td><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">الإجــمــالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td colspan="2">التسهيلات غير المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات المضمونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2">التسهيلات المضمونة بكفالات شخصية</td><td>5</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>ية المضمونة جزئيًا عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتمان بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>نية المضمونة كليًا عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتما بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة جزئيًا بضمانات عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة كليًا بضمانات عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2" rowspan="2">البـيـــــــــــــــــان</td><td rowspan="2">أوالً/التسهيلات النقدية، موزعة على النحو التالي:</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td>***أ( منها القروض الاستهلاكية</td><td>ب( منها القروض المقسطة ***</td><td rowspan="2">إجمالي التسهيلات النقدية</td><td rowspan="2">ثانيًا: التسهيلات غير النقديـة، موزعـة على النحـو التالي</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td rowspan="2">إجمالي التسهيلات غير النقدية</td></tr>
 <tr><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td></td><td></td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td></tr>
 </table>
@@ -1669,9 +1669,9 @@
 
 33
 
-إجمالي التسهيلات الائتمانية/عمليات التمويل )النقدية وغير النقدية( المستخدمة
+إجمالي التسهيلات الائتمانية/عمليات التمويل (النقدية وغير النقدية) المستخدمة
 
-من قبل العملاء غير المقيمين )أكثر من ٢٥ حتى ٥٠ مليون دينار كويتي( والضمانات
+من قبل العملاء غير المقيمين (أكثر من ٢٥ حتى ٥٠ مليون دينار كويتي) والضمانات
 
 قـــســم الائـتـمــــــان المقدمة مقابلها كما في / /
 
@@ -1679,28 +1679,28 @@
 
 قـطـــاع الـرقـابـــــــة
 
-بنك الكويت المركزي جـدول رقـم )٧(
+بنك الكويت المركزي جـدول رقـم (٧)
 
 **اســــــم البنــــــك:** » المبالغ بالألف دينار «
 
-)*( مضمونة بنسبة 100 % فأكثر.
+(*) مضمونة بنسبة 100 % فأكثر.
 
-)**( مضمونة بنسبة تقل عن 100 %.
+(**) مضمونة بنسبة تقل عن 100 %.
 
-)***( تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر )نموذجي أم 3 و أم 20( والشريط الممغنط )CD ).
+(***) تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر (نموذجي أم 3 و أم 20) والشريط الممغنط (CD).
 
-)****( وفقًا للجدولين )9( و )10( المرفقين.
+(****) وفقًا للجدولين (9) و (10) المرفقين.
 <table>
-<tr><td>ـالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>الإجــمـ</td><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>التسهيلات غير</td><td>المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>مونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات المض</td><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">الإجــمــالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td colspan="2">التسهيلات غير المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات المضمونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2">التسهيلات المضمونة بكفالات شخصية</td><td>5</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>ية المضمونة جزئيًا عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتمان بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>نية المضمونة كليًا عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتما بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة جزئيًا بضمانات عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة كليًا بضمانات عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2" rowspan="2">البـيـــــــــــــــــان</td><td rowspan="2">أوالً/التسهيلات النقدية، موزعة على النحو التالي:</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td>***أ( منها القروض الاستهلاكية</td><td>ب( منها القروض المقسطة ***</td><td rowspan="2">إجمالي التسهيلات النقدية</td><td rowspan="2">ثانيًا: التسهيلات غير النقديـة، موزعـة على النحـو التالي</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td rowspan="2">إجمالي التسهيلات غير النقدية</td></tr>
 <tr><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td></td><td></td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td></tr>
 </table>
@@ -1735,9 +1735,9 @@
 34
 ١ - نظام الأخطار المصرفية والقواعد الصادرة في شأن تطبيقه.
 د - تعميم بشأن تزويد بنك الكويت المركزي بجداول توضح جودة المحفظة الائتمانية والضمانات المقدمة مقابلها لدى البنوك المحلية.
-إجمالي التسهيلات الائتمانية/عمليات التمويل )النقدية وغير النقدية( المستخدمة
+إجمالي التسهيلات الائتمانية/عمليات التمويل (النقدية وغير النقدية) المستخدمة
 
-من قبل العملاء غير المقيمين )أكثر من ٥٠ مليون دينار كويتي( والضمانات
+من قبل العملاء غير المقيمين (أكثر من ٥٠ مليون دينار كويتي) والضمانات
 
 قـــســم الائـتـمــــــان المقدمة مقابلها كما في / /
 
@@ -1745,28 +1745,28 @@
 
 قـطـــاع الـرقـابـــــــة
 
-بنك الكويت المركزي جـدول رقـم )٨(
+بنك الكويت المركزي جـدول رقـم (٨)
 
 **اســــــم البنــــــك:** » المبالغ بالألف دينار «
 
-)*( مضمونة بنسبة 100 % فأكثر.
+(*) مضمونة بنسبة 100 % فأكثر.
 
-)**( مضمونة بنسبة تقل عن 100 %.
+(**) مضمونة بنسبة تقل عن 100 %.
 
-)***( تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر )نموذجي أم 3 و أم 20( والشريط الممغنط )CD ).
+(***) تتطابق مع البيانات الشهرية الواردة من مصرفكم عبر خط الاتصال المباشر (نموذجي أم 3 و أم 20) والشريط الممغنط (CD).
 
-)****( وفقًا للجدولين )9( و )10( المرفقين.
+(****) وفقًا للجدولين (9) و (10) المرفقين.
 <table>
-<tr><td>ـالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>الإجــمـ</td><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>التسهيلات غير</td><td>المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>مونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات المض</td><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">الإجــمــالـــــــي</td><td>إجمالـــي الضمانات ****</td><td>10 = (4+2)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>إجمالـــي التسهيــــلات</td><td>9 = (8+6+5+3+1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td colspan="2">التسهيلات غير المضمونة</td><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات المضمونة بحوالة حق</td><td>قيمة الضمانات</td><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2">التسهيلات المضمونة بكفالات شخصية</td><td>5</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>ية المضمونة جزئيًا عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتمان بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>نية المضمونة كليًا عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
-<tr><td>التسهيلات الائتما بضمانات</td><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة جزئيًا بضمانات عينية **</td><td>قيمة الضمانات</td><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td rowspan="2">التسهيلات الائتمانية المضمونة كليًا بضمانات عينية *</td><td>قيمة الضمانات</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
+<tr><td>قيمة التسهيلات المستخدمة</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>0</td></tr>
 <tr><td colspan="2" rowspan="2">البـيـــــــــــــــــان</td><td rowspan="2">أوالً/التسهيلات النقدية، موزعة على النحو التالي:</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td>***أ( منها القروض الاستهلاكية</td><td>ب( منها القروض المقسطة ***</td><td rowspan="2">إجمالي التسهيلات النقدية</td><td rowspan="2">ثانيًا: التسهيلات غير النقديـة، موزعـة على النحـو التالي</td><td>بنـــــــوك</td><td>شركات الاستثمار</td><td>مؤسسات مالية أخرى</td><td>قطاع النفط والغاز</td><td>قطاع الزراعة والصيد</td><td>قطاع الصناعة</td><td>قطاع التشييد</td><td>قطاع التجارة والمعاملات التجارية</td><td>قطاع الخدمات العامة</td><td>قطاع الخدمات الأخرى</td><td>قطاع العقار والمعاملات العقارية</td><td>قطاع شراء الأوراق المالية</td><td>القطاع الشخصي</td><td rowspan="2">إجمالي التسهيلات غير النقدية</td></tr>
 <tr><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td></td><td></td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td></tr>
 </table>
@@ -2069,13 +2069,13 @@
 
 **اسم البنك :** ” المبالغ بالألف دينار “
 <table>
-<tr><td colspan="3">ضج<br>مزامئ<br>نيبا<br>ةرت<br>ر ماأ<br>قتواب أل<br>عخ دا<br>ذلم<br>م دأض<br>يخمو<br>ذانن<br>ياة<br>ت</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">مبررات عدم أخذ ضمانات أو أخذ ضمانات جزئية مقابل المديونية</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="5">تصنيف المديونية</td><td rowspan="4">غير منتظمة</td><td>رديئـة</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td>مشكوك فيتحصيلها</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>مشكوك في تحصيلها</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td>دون المستوى</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td>بشأنها ملاحظات</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="2">منتظمة</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="4">تصنيف المديونية</td><td colspan="2">آخ<br>ترار تي<br>قخييم</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">تصنيف المديونية</td><td colspan="2">تاريخ آخر تقييم</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="2">نسبة التغطية</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="2">قيمة</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="2">نوع</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2241,14 +2241,14 @@
 
 وفقًا للوضع في / /
 
-**إسم البنك :** ) المبالغ بالألف دينار (
+**إسم البنك :** ( المبالغ بالألف دينار )
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td>- -</td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2287,14 +2287,14 @@
 
 وفقًا للوضع في / /
 
-**إسم البنك :** ) المبالغ بالألف دينار (
+**إسم البنك :** ( المبالغ بالألف دينار )
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td>- -</td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2333,14 +2333,14 @@
 
 وفقًا للوضع في / /
 
-**إسم البنك :** ) المبالغ بالألف دينار (
+**إسم البنك :** ( المبالغ بالألف دينار )
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td>- -</td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2379,14 +2379,14 @@
 
 وفقًا للوضع في / /
 
-**إسم البنك :** ) المبالغ بالألف دينار (
+**إسم البنك :** ( المبالغ بالألف دينار )
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td>- -</td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2421,18 +2421,18 @@
 
 بيان مجمع لأرصدة التسهيلات الإئتمانية / عمليات التمويل المقدمة للعملاء المقيمين من قطاع
 
-المؤسسات المالية )غير البنوك( والضمانات المقدمة مقابلها والمخصصات المكونة لها
+المؤسسات المالية (غير البنوك) والضمانات المقدمة مقابلها والمخصصات المكونة لها
 
 وفقًا للوضع في / /
 
-**إسم البنك :** ) المبالغ بالألف دينار (
+**إسم البنك :** ( المبالغ بالألف دينار )
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td>- -</td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2467,18 +2467,18 @@
 
 بيان لأرصدة التسهيلات الإئتمانية / عمليات التمويل المقدمة للعملاء المقيمين من قطاع المؤسسات
 
-المالية )غير البنوك( والمضمونة بالكامل بضمانات عينية أو نقدية والمخصصات المكونة لها
+المالية (غير البنوك) والمضمونة بالكامل بضمانات عينية أو نقدية والمخصصات المكونة لها
 
 وفقًا للوضع في / /
 
-**إسم البنك :** ) المبالغ بالألف دينار (
+**إسم البنك :** ( المبالغ بالألف دينار )
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td>- -</td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2513,18 +2513,18 @@
 
 بيان لأرصدة التسهيلات الإئتمانية / عمليات التمويل المقدمة للعملاء المقيمين من قطاع المؤسسات
 
-المالية )غير البنوك( والمضمونة جزئيًا بضمانات عينية أو نقدية والمخصصات المكونة لها
+المالية (غير البنوك) والمضمونة جزئيًا بضمانات عينية أو نقدية والمخصصات المكونة لها
 
 وفقًا للوضع في / /
 
-**إسم البنك :** ) المبالغ بالألف دينار (
+**إسم البنك :** ( المبالغ بالألف دينار )
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td>- -</td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2559,18 +2559,18 @@
 
 بيان لأرصدة التسهيلات الإئتمانية / عمليات التمويل المقدمة للعملاء المقيمين من قطاع المؤسسات
 
-المالية )غير البنوك( وغير المضمونة بضمانات عينية أو نقدية والمخصصات المكونة لها
+المالية (غير البنوك) وغير المضمونة بضمانات عينية أو نقدية والمخصصات المكونة لها
 
 وفقًا للوضع في / /
 
-**إسم البنك :** ) المبالغ بالألف دينار (
+**إسم البنك :** ( المبالغ بالألف دينار )
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td>- -</td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2603,20 +2603,20 @@
 ط - تعميـم بشـأن طلب موافاتنـا ببيانـات أرصدة التسهيـلات الإئتمانيـة / عمليـات التمويل المقدمـة من البنـوك للعملاء المقيمين لكل من القطاع العقاري
 والمؤسسات المالية غير البنوك، والتسهيلات الشخصية بغرض شراء أوراق مالية، والقطاعات الأخرى غير المبوبة.
 
-بيان مجمع لأرصدة التسهيلات الإئتمانية / عمليات التمويل )الشخصية( المقدمة للعملاء المقيمين
+بيان مجمع لأرصدة التسهيلات الإئتمانية / عمليات التمويل (الشخصية) المقدمة للعملاء المقيمين
 
 بغرض شراء أوراق مالية والضمانات المقدمة مقابلها والمخصصات المكونة لها
 
 وفقًا للوضع في / /
 
-**إسم البنك :** ) المبالغ بالألف دينار (
+**إسم البنك :** ( المبالغ بالألف دينار )
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td>- -</td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2649,20 +2649,20 @@
 ط - تعميـم بشـأن طلب موافاتنـا ببيانـات أرصدة التسهيـلات الإئتمانيـة / عمليـات التمويل المقدمـة من البنـوك للعملاء المقيمين لكل من القطاع العقاري
 والمؤسسات المالية غير البنوك، والتسهيلات الشخصية بغرض شراء أوراق مالية، والقطاعات الأخرى غير المبوبة.
 
-بيان لأرصدة التسهيلات الإئتمانية / عمليات التمويل )الشخصية( المقدمة للعملاء المقيمين بغرض
+بيان لأرصدة التسهيلات الإئتمانية / عمليات التمويل (الشخصية) المقدمة للعملاء المقيمين بغرض
 
 شراء أوراق مالية والمضمونة بالكامل بضمانات عينية أو نقدية والمخصصات المكونة لها
 
 وفقًا للوضع في / /
 
-**إسم البنك :** ) المبالغ بالألف دينار (
+**إسم البنك :** ( المبالغ بالألف دينار )
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td>- -</td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2695,20 +2695,20 @@
 ط - تعميـم بشـأن طلب موافاتنـا ببيانـات أرصدة التسهيـلات الإئتمانيـة / عمليـات التمويل المقدمـة من البنـوك للعملاء المقيمين لكل من القطاع العقاري
 والمؤسسات المالية غير البنوك، والتسهيلات الشخصية بغرض شراء أوراق مالية، والقطاعات الأخرى غير المبوبة.
 
-بيان لأرصدة التسهيلات الإئتمانية / عمليات التمويل )الشخصية( المقدمة للعملاء المقيمين بغرض
+بيان لأرصدة التسهيلات الإئتمانية / عمليات التمويل (الشخصية) المقدمة للعملاء المقيمين بغرض
 
 شراء أوراق مالية والمضمونة جزئيًا بضمانات عينية أو نقدية والمخصصات المكونة لها
 
 وفقًا للوضع في / /
 
-**إسم البنك :** ) المبالغ بالألف دينار (
+**إسم البنك :** ( المبالغ بالألف دينار )
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td>- -</td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2741,20 +2741,20 @@
 ط - تعميـم بشـأن طلب موافاتنـا ببيانـات أرصدة التسهيـلات الإئتمانيـة / عمليـات التمويل المقدمـة من البنـوك للعملاء المقيمين لكل من القطاع العقاري
 والمؤسسات المالية غير البنوك، والتسهيلات الشخصية بغرض شراء أوراق مالية، والقطاعات الأخرى غير المبوبة.
 
-بيان لأرصدة التسهيلات الإئتمانية / عمليات التمويل )الشخصية( المقدمة للعملاء المقيمين بغرض
+بيان لأرصدة التسهيلات الإئتمانية / عمليات التمويل (الشخصية) المقدمة للعملاء المقيمين بغرض
 
 شراء أوراق مالية وغير المضمونة بضمانات عينية أو نقدية والمخصصات المكونة لها
 
 وفقًا للوضع في / /
 
-**إسم البنك :** ) المبالغ بالألف دينار (
+**إسم البنك :** ( المبالغ بالألف دينار )
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>١٤</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td>- -</td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2793,7 +2793,7 @@
 
 وفقا للوضع في / /
 
-**إسم البنك:** ً ) المبالغ بالألف دينار (
+**إسم البنك:** ً ( المبالغ بالألف دينار )
 
 إدارة الرقابة المكتبيـة
 
@@ -2809,12 +2809,12 @@
 
 نموذج ٤ - أ
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>٤١</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافـي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>٤١</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافـي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عــام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محــدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2844,7 +2844,7 @@
 
 وفقا للوضع في / /
 
-**إسم البنك:** ً ) المبالغ بالألف دينار (
+**إسم البنك:** ً ( المبالغ بالألف دينار )
 
 إدارة الرقابة المكتبيـة
 
@@ -2860,12 +2860,12 @@
 
 نموذج ٤ - ب
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>٤١</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافـي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>٤١</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافـي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عـام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محـدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2895,7 +2895,7 @@
 
 وفقا للوضع في / /
 
-**إسم البنك:** ً ) المبالغ بالألف دينار (
+**إسم البنك:** ً ( المبالغ بالألف دينار )
 
 إدارة الرقابة المكتبيـة
 
@@ -2911,12 +2911,12 @@
 
 نموذج ٤ - ج
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>٤١</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافـي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>٤١</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافـي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عـام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محـدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -2946,7 +2946,7 @@
 
 وفقا للوضع في / /
 
-**إسم البنك:** ً ) المبالغ بالألف دينار (
+**إسم البنك:** ً ( المبالغ بالألف دينار )
 
 إدارة الرقابة المكتبيـة
 
@@ -2962,12 +2962,12 @@
 
 نموذج ٤ - د
 <table>
-<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>٤١</td><td>)١١ + ١٢ + ١٣(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td colspan="3">إضافـي )إحترازي(</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="4">المخصصات المكونة</td><td colspan="2">إجمالي</td><td>٤١</td><td>(١١ + ١٢ + ١٣)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="3">إضافـي (إحترازي)</td><td>١٣</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عـام</td><td>١٢</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">محـدد</td><td>١١</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="4">الإيرادات المؤجلة ***</td><td>١٠</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>)5 + 6 + ٧ + ٨(</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td rowspan="6">الضمانات القائمة **</td><td>إجمالي</td><td colspan="2">٩</td><td>(5 + 6 + ٧ + ٨)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td rowspan="2">أخـــرى</td><td colspan="2">نوع</td><td>- -</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="2">قيمة</td><td>٨</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr><td colspan="3">عقار</td><td>٧</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
@@ -3281,60 +3281,21 @@ Note: The table below must be kept and avoid adding any extra columns or cells o
 
 القيمة بالألف دينار
 <table>
-<tr><td>١</td><td>٢</td><td>٣</td><td>٤</td><td>٥</td><td>٦</td><td>٧</td><td>٨</td><td>٩</td><td>١٠</td><td>١١</td></tr>
-<tr><td rowspan="2">المسلسل<br>(S.N.)</td><td rowspan="2">الفترة<br>(Period)</td><td rowspan="2">البنك<br>(Bank Name)</td><td rowspan="2">القطاع الاقتصادي<br>(Economic<br>Sector)</td><td rowspan="2">اسم العميل<br>(Borrower’s<br>name)</td><td rowspan="2">الرقم السري<br>(CBK’s<br>Secret<br>Number)</td><td rowspan="2">السجل التجاري / الرقم<br>المدني<br>(Commercial<br>Register/Civil ID)</td><td colspan="4">رصيد المديونية<br>(Loan balance)</td></tr>
-<tr><td>رقم المديونية</td><td>المديونية النقدية<br>(Cash Loan)</td><td>المديونية غير النقدية<br>(Non-Cash<br>Loan)</td><td>اجمالي المديونية<br>(Total Loans)</td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>١</td><td>٢</td><td>٣</td><td>٤</td><td>٥</td><td>٦</td><td>٧</td><td>٨</td><td>٩</td><td>١٠</td><td>١١</td><td>١٢</td><td>١٣</td><td>١٤</td><td>١٥</td><td>١٦</td><td>١٧</td><td>١٨</td><td>١٩</td><td>٢٠</td><td>٢١</td><td>٢٢</td><td>٢٣</td><td>٢٤</td><td>٢٥</td><td>٢٦</td><td>٢٧</td><td>٢٨</td><td>٢٩</td><td>٣٠</td><td>٣١</td><td>٣٢</td><td>٣٣</td><td>٣٤</td><td>٣٥</td><td>٣٦</td><td>٣٧</td><td>٣٨</td></tr>
+<tr><td rowspan="3">المسلسل<br>(S.N.)</td><td rowspan="3">الفترة<br>(Period)</td><td rowspan="3">البنك<br>(Bank Name)</td><td rowspan="3">القطاع الاقتصادي<br>(Economic<br>Sector)</td><td rowspan="3">اسم العميل<br>(Borrower’s<br>name)</td><td rowspan="3">الرقم السري<br>(CBK’s<br>Secret<br>Number)</td><td rowspan="3">السجل التجاري / الرقم<br>المدني<br>(Commercial<br>Register/Civil ID)</td><td colspan="4">رصيد المديونية<br>(Loan balance)</td><td colspan="12">الضمانات القائمة<br>(Collaterals)</td><td colspan="7">سياسة التصنيف الائتماني</td><td colspan="6">IFRS (٩)</td><td rowspan="3">وفقا للتصنيف<br>الداخلي<br>(Internal<br>Rating)</td><td rowspan="3">الملاحظات<br>(Notes)</td></tr>
+<tr><td></td><td></td><td></td><td></td><td colspan="2">عقارات<br>(Real Estate)</td><td colspan="2">أسهم مدرجة<br>(Listed Shares)</td><td colspan="2">أسهم غير مدرجة<br>(Non Listed Shares)</td><td colspan="2">نقد<br>(Cash)</td><td colspan="2">أخرى<br>(Others)</td><td colspan="2">أجمل الضمانات<br>(Total Collaterals)</td><td rowspan="2">منتظمة<br>(Regular)</td><td colspan="6">قيمة المخصص المطلوب للمديونية غير المنتظمة</td><td rowspan="2">المرحلة<br>(Stage)</td><td rowspan="2">تاريخ الإدراج<br>(Date Of<br>Classification)</td><td rowspan="2">القيمة عند<br>الإدراج</td><td rowspan="2">عدد الأيام<br>المتأخرة<br>(Past Due<br>in Days)</td><td rowspan="2">تاريخ إعادة<br>الجدول<br>(Rescheduling<br>date)</td><td rowspan="2">سبب الادراج</td></tr>
+<tr><td>رقم المديونية</td><td>المديونية النقدية<br>(Cash Loan)</td><td>المديونية غير النقدية<br>(Non-Cash<br>Loan)</td><td>اجمالي المديونية<br>(Total Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية غير<br>نقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية غير<br>النقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية غير<br>النقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية غير<br>النقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية غير<br>النقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية<br>غير النقدية<br>(Against Non<br>Cash Loans)</td><td>معاد جدولتها<br>(Rescheduled)</td><td>بشأنها ملاحظات<br>(Special Mention;<br>requires specific<br>provisions)</td><td>دون المستوى<br>(Substandard)</td><td>مشكوك في<br>تحصيلها<br>(Doubtful)</td><td>رديئة<br>(Bad)</td><td>النسبة %</td></tr>
+<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 </table>
 
-القيمة بالألف دينار
-<table>
-<tr><td>١٢</td><td>١٣</td><td>١٤</td><td>١٥</td><td>١٦</td><td>١٧</td><td>١٨</td><td>١٩</td><td>٢٠</td><td>٢١</td><td>٢٢</td><td>٢٣</td></tr>
-<tr><td colspan="12">الضمانات القائمة<br>(Collaterals)</td></tr>
-<tr><td colspan="2">عقارات<br>(Real Estate)</td><td colspan="2">أسهم مدرجة<br>(Listed Shares)</td><td colspan="2">أسهم غير مدرجة<br>(Non Listed Shares)</td><td colspan="2">نقد<br>(Cash)</td><td colspan="2">أخرى<br>(Others)</td><td colspan="2">أجمل الضمانات<br>(Total Collaterals)</td></tr>
-<tr><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية غير<br>نقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية غير<br>النقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية غير<br>النقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية غير<br>النقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية غير<br>النقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية<br>غير النقدية<br>(Against Non<br>Cash Loans)</td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-</table>
-
-القيمة بالألف دينار
-<table>
-<tr><td>٢٤</td><td>٢٥</td><td>٢٦</td><td>٢٧</td><td>٢٨</td><td>٢٩</td><td>٣٠</td><td>٣١</td><td>٣٢</td><td>٣٣</td><td>٣٤</td><td>٣٥</td><td>٣٦</td><td>٣٧</td><td>٣٨</td></tr>
-<tr><td colspan="7">سياسة التصنيف الائتماني</td><td colspan="6">IFRS (٩)</td><td rowspan="3">وفقا للتصنيف<br>الداخلي<br>(Internal<br>Rating)</td><td rowspan="3">الملاحظات<br>(Notes)</td></tr>
-<tr><td rowspan="2">منتظمة<br>(Regular)</td><td colspan="6">قيمة المخصص المطلوب للمديونية غير المنتظمة</td><td rowspan="2">المرحلة<br>(Stage)</td><td rowspan="2">تاريخ الإدراج<br>(Date Of<br>Classification)</td><td rowspan="2">القيمة عند<br>الإدراج</td><td rowspan="2">عدد الأيام<br>المتأخرة<br>(Past Due<br>in Days)</td><td rowspan="2">تاريخ إعادة<br>الجدول<br>(Rescheduling<br>date)</td><td rowspan="2">سبب الادراج</td></tr>
-<tr><td>معاد جدولتها<br>(Rescheduled)</td><td>بشأنها ملاحظات<br>(Special Mention;<br>requires specific<br>provisions)</td><td>دون المستوى<br>(Substandard)</td><td>مشكوك في<br>تحصيلها<br>(Doubtful)</td><td>رديئة<br>(Bad)</td><td>النسبة %</td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-</table>
-
-والرقابية
-
-والضوابط الاشرافية
-
-**الباب الثاني:** القانون، والتعليمات
+**الباب الثاني :** القانون، والتعليمات والضوابط الاشرافية والرقابية
 ١ - نظام الأخطار المصرفية والقواعد الصادرة في شأن تطبيقه.
-ن - تعميم رقم )٢/ رب، رب أ /٥٣٦ /٢٠٢٣
-عن مديونيات العملاء الذين
+ن - تعميم رقم (٢/ رب، رب أ/٥٣٦/٢٠٢٣) إلى كافة البنوك المحلية بشأن استيفاء تزويد بنك الكويت المركزي ببيانات عن مديونيات العملاء الذين
+تزيد مديونية كلٍ منهم عن نصف مليون دينار موزعة حسب قطاعات النشاط الاقتصادي وفقًا للجدولين المرفقين بالتعميم بصفة ربع سنوية اعتباراً
 
-كافة البنوك المحلية بشأن استيفاء تزويد بنك الكويت المركزي ببيانات
-
-( إلى
-
-تزيد مديونية كلٍ منهم عن نصف مليون دينار موزعة حسب قطاعات النشاط الاقتصادي سنوية اعتبارًا
-
-وفقًا للجدولين المرفقين بالتعميم بصفة ربع
-
-من ٣١ / ١٢ /٢٠٢٣
-
-وفقًا للتعميمين المؤرخين
-
-عن تزويد بنك الكويت المركزي بتلك البيانات
-
-، والتوقف ٢٨ / ١٢ /٢٠٠٨ و ١٥ /٧ /٢٠٠٩.
+من ٣١/١٢/٢٠٢٣، والتوقف عن تزويد بنك الكويت المركزي بتلك البيانات وفقاً للتعميمين المؤرخين ٢٨/١٢/٢٠٠٨ و ١٥/٧/٢٠٠٩ .
 
 ٦٧
 ## Page 69
@@ -3345,53 +3306,23 @@ Note: The table below must be kept and avoid adding any extra columns or cells o
 
 القيمة بالألف دينار
 <table>
-<tr><td>١</td><td>٢</td><td>٣</td><td>٤</td><td>٥</td><td>٦</td><td>٧</td><td>٨</td><td>٩</td><td>١٠</td><td>١١</td><td>١٢</td><td>١٣</td></tr>
-<tr><td rowspan="3">المسلسل<br>(S.N.)</td><td rowspan="3">الفترة<br>(Period)</td><td rowspan="3">الرقم السري<br>(CBK’s<br>Secret<br>Number)</td><td rowspan="3">السجل التجاري /<br>الرقم المدني<br>(Commercial<br>Register/Civil<br>ID)</td><td rowspan="3">رقم المديونية</td><td colspan="8">الضمانات القائمة<br>(Collaterals)</td></tr>
-<tr><td colspan="2">عقارات<br>(Real Estate)</td><td colspan="2">أسهم مدرجة<br>(Listed Shares)</td><td colspan="2">أسهم غير مدرجة<br>(Non Listed Shares)</td><td colspan="2">نقد<br>(Cash)</td></tr>
-<tr><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية<br>غير النقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية<br>غير النقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية<br>غير النقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية<br>غير النقدية<br>(Against<br>Non-Cash<br>Loans)</td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>١</td><td>٢</td><td>٣</td><td>٤</td><td>٥</td><td>٦</td><td>٧</td><td>٨</td><td>٩</td><td>١٠</td><td>١١</td><td>١٢</td><td>١٣</td><td>١٤</td><td>١٥</td><td>١٦</td><td>١٧</td><td>١٨</td><td>١٩</td><td>٢٠</td><td>٢١</td><td>٢٢</td><td>٢٣</td><td>٢٤</td><td>٢٥</td><td>٢٦</td></tr>
+<tr><td rowspan="3">المسلسل<br>(S.N.)</td><td rowspan="3">الفترة<br>(Period)</td><td rowspan="3">الرقم السري<br>(CBK’s<br>Secret<br>Number)</td><td rowspan="3">السجل التجاري /<br>الرقم المدني<br>(Commercial<br>Register/Civil<br>ID)</td><td rowspan="3">رقم المديونية</td><td colspan="8">الضمانات القائمة<br>(Collaterals)</td><td colspan="13">الضمانات القائمة<br>(Collaterals)</td></tr>
+<tr><td colspan="2">عقارات<br>(Real Estate)</td><td colspan="2">أسهم مدرجة<br>(Listed Shares)</td><td colspan="2">أسهم غير مدرجة<br>(Non Listed Shares)</td><td colspan="2">نقد<br>(Cash)</td><td colspan="3">أخرى<br>(Others)</td><td colspan="2">إجمالي الضمانات<br>(Total Collaterals)</td><td colspan="2">المقيم ١</td><td colspan="2">المقيم ٢</td><td colspan="2">المقيم ٣</td><td colspan="2">المقيم ٤</td></tr>
+<tr><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية<br>غير النقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية<br>غير النقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية<br>غير النقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية<br>النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية<br>غير النقدية<br>(Against<br>Non-Cash<br>Loans)</td><td>النوع<br>(Type)</td><td>مقابل المديونية<br>النقدية<br>(Against<br>Cash Loans)</td><td>مقابل المديونية غير<br>نقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية غير نقدية<br>(Against Non-Cash<br>Loans)</td><td>تاريخ آخر تقييم</td><td>المقيم</td><td>تاريخ آخر تقييم</td><td>المقيم</td><td>تاريخ آخر تقييم</td><td>المقيم</td><td>تاريخ آخر تقييم</td><td>المقيم</td></tr>
+<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 </table>
 
-القيمة بالألف دينار
-<table>
-<tr><td>١٤</td><td>١٥</td><td>١٦</td><td>١٧</td><td>١٨</td><td>١٩</td><td>٢٠</td><td>٢١</td><td>٢٢</td><td>٢٣</td><td>٢٤</td><td>٢٥</td><td>٢٦</td></tr>
-<tr><td colspan="13">الضمانات القائمة<br>(Collaterals)</td></tr>
-<tr><td colspan="3">أخرى<br>(Others)</td><td colspan="2">إجمالي الضمانات<br>(Total Collaterals)</td><td colspan="2">المقيم ١</td><td colspan="2">المقيم ٢</td><td colspan="2">المقيم ٣</td><td colspan="2">المقيم ٤</td></tr>
-<tr><td>النوع<br>(Type)</td><td>مقابل المديونية<br>النقدية<br>(Against<br>Cash Loans)</td><td>مقابل المديونية غير<br>نقدية<br>(Against Non<br>Cash Loans)</td><td>مقابل المديونية النقدية<br>(Against Cash<br>Loans)</td><td>مقابل المديونية غير نقدية<br>(Against Non-Cash<br>Loans)</td><td>تاريخ آخر تقييم</td><td>المقيم</td><td>تاريخ آخر تقييم</td><td>المقيم</td><td>تاريخ آخر تقييم</td><td>المقيم</td><td>تاريخ آخر تقييم</td><td>المقيم</td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-</table>
-
-والرقابية
-
-والضوابط الاشرافية
-
-**الباب الثاني:** القانون، والتعليمات
+**الباب الثاني :** القانون، والتعليمات والضوابط الاشرافية والرقابية
 ١ - نظام الأخطار المصرفية والقواعد الصادرة في شأن تطبيقه.
-ن - تعميم رقم )٢/ رب، رب أ /٥٣٦ /٢٠٢٣( إلى كافة البنوك المحلية بشأن
-عن مديونيات العملاء الذين
+ن - تعميم رقم (٢/ رب، رب أ/٥٣٦/٢٠٢٣) إلى كافة البنوك المحلية بشأن استيفاء تزويد بنك الكويت المركزي ببيانات عن مديونيات العملاء الذين
+تزيد مديونية كلٍ منهم عن نصف مليون دينار موزعة حسب قطاعات النشاط الاقتصادي وفقًا للجدولين المرفقين بالتعميم بصفة ربع سنوية اعتباراً
 
-استيفاء تزويد بنك الكويت المركزي ببيانات
-
-سنوية اع
-
-وفقًا للجدولين المرفقين بالتعميم بصفة ربع
-
-تزيد مديونية كلٍ منهم عن نصف مليون دينار موزعة حسب قطاعات النشاط الاقتصادي تبارًا
-
-من ٣١ / ١٢ /٢٠٢٣ عن تزويد بنك الكويت المركزي بتلك ا
-
-، والتوقف وفقًا للتعميمين المؤرخين
-
-لبيانات ٢٨ / ١٢ /٢٠٠٨ و ١٥ /٧ /٢٠٠٩.
+من ٣١/١٢/٢٠٢٣، والتوقف عن تزويد بنك الكويت المركزي بتلك البيانات وفقاً للتعميمين المؤرخين ٢٨/١٢/٢٠٠٨ و ١٥/٧/٢٠٠٩ .
 
 ٦٨
